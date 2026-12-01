@@ -1,0 +1,4 @@
+interface:
+  display_name: "Workflow"
+  short_description: "Choose the right engineering workflow"
+  default_prompt: "Run the workflow skill: identify my project, feature or bug scenario and recommend the ordered JS Mastery skills with native dynamic quality gates. Do not execute the workflow yet."
