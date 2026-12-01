@@ -35,10 +35,10 @@ Uses [npx skills](https://github.com/vercel-labs/skills). Pick your agent:
 
 ```bash
 # Claude Code (installs into .claude/skills, then restart Claude Code)
-npx skills@latest add DouglasVolcato/jsmastery-skills -a claude-code
+npx skills@latest add jsmastery-pro/skills -a claude-code
 
 # Generic .agents/skills, read by Codex and other agents
-npx skills@latest add DouglasVolcato/jsmastery-skills
+npx skills@latest add jsmastery-pro/skills
 ```
 
 Works on any Agent Skills client (Claude Code, Cursor, Codex, Gemini CLI, and [more](https://agentskills.io/clients)). Commit the installed skills folder to share the workflow with your team.
