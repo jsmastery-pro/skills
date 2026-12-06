@@ -26,10 +26,7 @@
 //  8. `allowed-tools` names the subagent tool `Agent`, not the legacy `Task`.
 //  9. A marked contract block duplicated across skills stays byte-identical.
 // 10. No em or en dash in any instruction file or `description` (the skills teach
-//     the no-dash rule, so their own prose follows it).
-// 11. No hyphen in prose. Compounds become simple words (read only, not read-only).
-//     Code, paths, flags, ALL CAPS keywords, and the parsed artifact literals
-//     (in-progress, gap-fill, whole-repo, Follow-up, pre-flight) keep theirs.
+//     the no-dash rule, so their own prose follows it). Hyphenated compounds are fine.
 //
 // Budgets (rule 5) are also reported as utilization on every run, and anything
 // above WARN_AT is called out while it is still passing. See BUDGET POLICY below.
@@ -176,34 +173,6 @@ function frontmatter(text) {
   return m ? m[1] : '';
 }
 
-// Rule 11 helpers. Prose carries no hyphens; code does. Mask every exempt region
-// with spaces (never delete, so byte offsets still map to line numbers), then any
-// hyphenated word left standing is prose and must be rewritten into simple words.
-const MASK = (s) => ' '.repeat(s.length);
-function proseOnly(text) {
-  return text
-    .replace(/```[\s\S]*?```/g, MASK)      // fenced code blocks
-    .replace(/`[^`\n]+`/g, MASK)           // inline code spans
-    .replace(/<!--[\s\S]*?-->/g, MASK)     // html comments (contract markers)
-    .replace(/\]\([^)]*\)/g, MASK)         // markdown link targets
-    .replace(/https?:\/\/\S+/g, MASK)      // bare urls
-    // Frontmatter keys are defined by the Agent Skills spec (`allowed-tools`), so
-    // only the description value is prose. Mask the keys, keep the description.
-    .replace(/^---\n[\s\S]*?\n---/m, (fm) =>
-      fm.split('\n').map((l) => (/^description:/.test(l) ? l : MASK(l))).join('\n')
-    );
-}
-// Named things the skills MATCH ON: values they write into artifacts, phase names,
-// and section headings. Renaming one is a migration across skills, not a copy edit,
-// so these keep their hyphens everywhere, backticked or not.
-//   in-progress, gap-fill, whole-repo  values and phase names other skills read
-//   Follow-up                          a spec section heading
-//   pre-flight                         the named phase every skill runs before it acts
-const PARSED_LITERALS = new Set([
-  'in-progress', 'gap-fill', 'whole-repo', 'Follow-up', 'follow-up', 'pre-flight', 'Pre-flight',
-]);
-const isExemptTerm = (w) => /^[A-Z0-9-]+$/.test(w) || PARSED_LITERALS.has(w);
-
 function check(path) {
   const rel = path.slice(SKILLS_DIR.length);
   const text = readFileSync(path, 'utf8');
@@ -263,20 +232,6 @@ function check(path) {
     }
   }
 
-  // Rule 11 — no hyphen in prose. Code, paths, flags, ALL CAPS keywords, and the
-  // parsed artifact literals keep theirs; ordinary compounds become simple words.
-  {
-    const masked = proseOnly(text);
-    const seen = new Set();
-    for (const m of masked.matchAll(/[A-Za-z][A-Za-z0-9]*(?:-[A-Za-z0-9]+)+/g)) {
-      if (isExemptTerm(m[0])) continue;
-      const line = masked.slice(0, m.index).split('\n').length;
-      const key = `${line}:${m[0]}`;
-      if (seen.has(key)) continue;
-      seen.add(key);
-      violations.push(`${rel}:${line}: hyphen in prose \`${m[0]}\` — write it as simple words (code, paths, and flags keep theirs)`);
-    }
-  }
 
   const lines = text.split('\n');
   lines.forEach((line, i) => {
