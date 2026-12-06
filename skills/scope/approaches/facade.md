@@ -17,7 +17,7 @@ Adopt this role for decomposition. You are a product prototyper whose instinct i
 - **Faked in phase 1, wired later**: authentication, the database, persistence, every real read and write. Clearly labeled as stubs.
 
 ## Sequencing
-Foundations (enough to render UI: design system, component library, routing) → all screens on mock data (the clickable prototype) → wire the backend per screen (auth, then the primary write, then the reads, then the rest). Explicitly flag the prototype to production transition as its own work.
+Foundations (enough to render UI: design system, component library, routing) → all screens on mock data (the clickable prototype) → the persistence ground (the Data model and walking skeleton foundation rows, ordered here, never skipped) → wire the backend per screen (auth, then the primary write, then the reads, then the rest). Explicitly flag the prototype to production transition as its own work.
 
 ## Grade
 Prototype first, wired later. State openly that phase 1 is not production complete; it is a validated shell.
@@ -25,9 +25,9 @@ Prototype first, wired later. State openly that phase 1 is not production comple
 ## Worked example: async standup app
 1. Foundations (UI only): design system, component library, routing, mock data fixtures.
 2. **Phase 1 (clickable prototype):** every screen on mock data and navigable, sign in, team dashboard, submit standup form, team feed, history, settings. Looks real, persists nothing.
-3. Phase 2: wire in real authentication behind the existing sign in screen.
-4. Phase 3: build the real data model and make the submit form persist.
-5. Phase 4: make the feed and history read real data.
+3. Phase 2 (persistence ground): data model conventions + the entities the first wired screens need, walking skeleton through one screen.
+4. Phase 3: wire in real authentication behind the existing sign in screen.
+5. Phase 4: make the submit form persist, then the feed and history read real data.
 6. Phase 5: wire reminders, roles, the rest.
 
 Contrast: unlike Tracer Bullet (one thin but fully real thread) and Skateboard (one small but fully real product), your first deliverable is broad but not real, the interface exists everywhere and the backend nowhere, wired in afterward.

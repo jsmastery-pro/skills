@@ -13,7 +13,7 @@ Adopt this role for decomposition. You are a senior engineer whose instinct is: 
 - A slice is not "a whole capability built"; it is "one more strand added to a thread that already runs."
 
 ## What is real vs deferred
-- **Real from slice 1**: authentication, the database and its migration, the core write and read path, a usable UI for exactly that path.
+- **Real from slice 1**: authentication, the database and its migration, the core write and read path, a usable UI for exactly that path (no UI: its API or message contract).
 - **Deferred (added as later strands)**: breadth like invitations, editable templates, reminders, history, search, admin, insights.
 
 ## Sequencing
@@ -23,7 +23,7 @@ Foundations (stack, data model, design system) → the one core loop slice (= sk
 Production, minimal. Everything built is real and shippable, just narrow in scope.
 
 ## Worked example: async standup app
-1. Foundations: stack + scaffold, core data model (orgs, teams, memberships, templates, entries), design system.
+1. Foundations: stack + scaffold, data model for slice 1 (users, teams, memberships, entries; later slices add theirs), design system.
 2. **Slice 1 (core loop, = skeleton):** sign in (real auth) → create a team → submit today's standup on a default template → see it in the team feed. Real DB, real auth, real UI. No invites, no custom templates, no reminders, no history yet.
 3. Slice 2: invite teammates to a team.
 4. Slice 3: editable custom templates.

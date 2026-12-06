@@ -32,6 +32,7 @@ Only when a piece of content is both **rarely needed and long** (a big migration
 ## Before committing a skill edit
 
 - Run `npm run check` (cross tool portability + hot path size budgets). A path near budget means prune first, not raise the ceiling or add another file.
+- Pay for every addition with a cut on the same hot path, so the path never grows by default. Start with rules stated twice (keep the copy every run loads, point to it from the rest). Raise a budget only when nothing is left to cut without changing behavior, and say why in the commit.
 - Re read the diff for lines that change nothing, and for a rule now stated twice.
 - A prune should not change behavior. If a cut might, say so and confirm it with a validation run.
 

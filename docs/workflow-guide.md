@@ -197,7 +197,7 @@ The worked example was a brand new project. Two common situations differ slightl
 
 On an existing codebase, run `audit` first. It reads your real code and writes the context files, so every later skill understands your stack and conventions before it touches anything. Then `scope` enrolls what already exists and plans the new slice on top. From there the loop is the same.
 
-In a monorepo, which is one repository holding several projects, everything scopes to the one workspace you are working in. Each workspace gets its own scope, its own specs, and its own nested context files, and every skill stays inside the target workspace and uses that workspace's own commands. A change to one app does not reach into another.
+In a monorepo, which is one repository holding several projects, everything scopes to the one workspace you are working in. A workspace is one deployable product (a frontend, an API, a worker, or a microservice), never a layer or library project: a .NET solution of one API plus its Domain, Application, and Infrastructure projects is a single product with a single scope. Each workspace gets its own scope, its own specs, and its own nested context files, and every skill stays inside the target workspace and uses that workspace's own commands. A change to one app does not reach into another.
 
 ---
 
