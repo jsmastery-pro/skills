@@ -76,7 +76,7 @@ No spec? From the changed files write the 2 to 5 concrete things a human could w
 
 ### Step 2: Determine how to run the app
 
-Monorepo, or several workspaces (workspaces config, `apps/*`/`packages/*` manifests, or app folders with their own manifest, e.g. `web/package.json` + `api/*.csproj`): run each affected app, not the repo root. Find the workspace(s) the change lives in (`apps/<x>/…`) and use each one's run command (e.g. `<pkgmgr> --filter <x> dev`, the monorepo task runner's filtered command, or that workspace's `package.json` script); a feature spanning a frontend and an API or services runs all of them, so its behavior is proven across them. A change to a shared package: run the app(s) that consume it.
+**Monorepo, or several workspaces:** Identify the affected runnable applications and their required runtime dependencies. Resolve each application's execution command from its applicable `AGENTS.md`, project configuration, or established orchestration tooling (e.g. npm scripts, `dotnet run`, Docker Compose, or .NET Aspire). For features spanning multiple applications or services, run all components necessary to verify the end-to-end behavior. Use repository-level orchestration when the project provides it; otherwise, run the affected applications individually. For changes to shared libraries or packages, verify the affected applications that consume them.
 
 In order:
 1. A project run skill / documented command: a project specific "run/start" skill, then `AGENTS.md`, then `package.json` scripts (`dev`, `start`), `Makefile`, `Procfile`, `docker-compose`. Prefer what the project already uses.
