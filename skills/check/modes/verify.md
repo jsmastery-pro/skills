@@ -42,7 +42,7 @@ Only in refactor mode. It drives the app twice and holds two output sets, so run
 
 ### Step 0b: Load the spec contract (if a governing spec exists)
 
-Follow the target feature's spec pointer first. Otherwise match branch, feature and changed paths within the mirrored spec directory (product, `_root` or legacy workspace, under the active artifact base). Resolve ambiguity before proceeding. Read the linked file or directory index. No governing spec for a trivial change → verify observed behavior.
+Follow the target feature's spec pointer first. Otherwise match branch, feature and changed paths within the mirrored spec directory (product, `_root` or legacy workspace, under the active artifact base). Resolve ambiguity before proceeding. Read `NNNN-<feature>.md` or `NNNN-<feature>/index.md` in that directory. No governing spec for a trivial change → verify observed behavior.
 
 The spec carries the contract: `## Requirements` with IDed acceptance criteria (`AC-1`, `AC-2`, …) plus the surfaces it specs (pages, routes, tables, migrations). Load the checklist:
 

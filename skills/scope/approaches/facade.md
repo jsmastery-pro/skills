@@ -17,7 +17,7 @@ Adopt this role for decomposition. You are a product prototyper whose instinct i
 - **Faked in phase 1, wired later**: authentication, the database, persistence, every real read and write. Clearly labeled as stubs.
 
 ## Sequencing
-Build the UI foundation (design system, components, routing), then all key screens on mock data. Plan the transition to production explicitly. If the product owns persistent data, establish conventions and the first required entities now. Prove one real interaction through a walking skeleton, then wire remaining screens in dependency order (e.g. auth, primary write, reads). Keep applicable foundations explicit.
+Build the UI foundation (design system, components, routing), then all key screens on mock data. Plan the transition to production explicitly. If the product owns persistent data, plan an explicit Data model row for conventions and the first wired screens’ entities. Prove one real interaction in a separate walking skeleton row, then wire remaining screens in dependency order (e.g. auth, primary write, reads). Keep applicable foundations explicit.
 
 ## Grade
 Prototype first, wired later. State openly that phase 1 is not production complete; it is a validated shell.

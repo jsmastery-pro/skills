@@ -23,7 +23,7 @@ Closes the loop on a completed change: syncs AGENTS.md files, the scope, and lin
 | Action | /sync | Owner |
 |---|---|---|
 | Edit existing root/nested AGENTS.md | ✅ maintains | /sync |
-| Mirror a shared build approach into root AGENTS.md, never a product-specific override | ✅ flag conflicts | /sync |
+| Mirror the shared scope header's build approach into root `AGENTS.md` (one line only). Never promote a product override. | ✅ flag curated conflicts | /sync |
 | Add a one line pointer to `design.md` (the UI design system) in the nearest AGENTS.md when a change establishes one | ✅ maintains (pointer only) | /sync |
 | Create nested `<area>/AGENTS.md` for an area **net new in this change** | ✅ creates (diff = full area context) + adds root pointer | /sync |
 | Create nested doc for an **already existing** undocumented area (only sliced by the diff) | ❌ flags "run /audit" | /audit |
@@ -81,8 +81,8 @@ Remove duplicates, then **filter to source files** to sync *from*:
 Using your agent's file search/glob tools:
 - Note whether a root `AGENTS.md` exists.
 - Find every `AGENTS.md` (root + nested), excluding `node_modules/` and `.git/`.
-- List numbered spec files and numbered directories' `index.md` across the active specs base. Resolve links relative to the selected scope. Numbers alone can recur across products.
-- Match changed paths to feature code pointers (a feature can span workspaces). Search narrowly across product, shared and legacy workspace scopes. Include the matching product index for epic table updates. Never pass the entire scope tree. Flag ambiguous ownership instead of guessing.
+- List and sort numbered spec files and numbered directories' `index.md` across the active specs base. Resolve links relative to the selected scope. Numbers alone can recur across products.
+- Match changed paths to feature code pointers (a feature can span workspaces). Search narrowly across product, shared and legacy workspace scopes. Include the matching product index for epic table updates. Use `apps/<x>/` to select `docs/scope/<x>/` only for existing per-workspace layouts. Never read or pass the entire scope tree. Flag ambiguous ownership instead of guessing.
 
 Note the **paths** plus the changed file list and diff command; read the files at write time. Read root AGENTS.md contents now (short and useful to anchor on). For each changed file, note its nearest enclosing directory with a `AGENTS.md` (root or nested); that's the context file most likely to need an update.
 

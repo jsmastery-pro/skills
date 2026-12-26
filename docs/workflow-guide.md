@@ -197,7 +197,7 @@ The worked example was a brand new project. Two common situations differ slightl
 
 On an existing codebase, run `audit` first. It reads your real code and writes the context files, so every later skill understands your stack and conventions before it touches anything. Then `scope` enrolls what already exists and plans the new slice on top. From there the loop is the same.
 
-One product shares a scope even across a frontend, a .NET API and multiple services. A business feature has one lifecycle. The spec assigns work and dependencies by workspace. Independent products or explicitly independent services get separate scopes. Shared work lives in `_root` when it serves several products. Existing workspace layouts stay in place until you approve migration.
+One product shares a scope even across a frontend, a .NET API and multiple services. A business feature has one lifecycle. The spec assigns work and dependencies by workspace. Independent products or explicitly independent services get separate scopes. When ownership is unclear, `scope` recommends a grouping and you decide. Use `_root` for a shared implementation. Give distinct product behaviors their own coordinated features. Existing workspace layouts stay in place until you approve migration.
 
 Use shared conventions plus each workspace's local instructions and commands. Reuse existing foundations and plan missing ones for new areas. The feature override takes precedence over the product's build approach, then the repository default. Mixed-stack testing remains a separate review. The `test` skill still uses JavaScript package discovery, so frontend results cannot establish .NET coverage.
 

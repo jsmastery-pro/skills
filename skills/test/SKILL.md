@@ -151,7 +151,7 @@ Paths and cheap signals only; the heavy reading happens at write time (by you, o
 
 With file tools:
 - List the 3 most recently modified spec paths under `docs/specs/` (paths only).
-- Follow the scope feature's spec pointer. Otherwise match branch, feature and touched surfaces within the corresponding spec directory (including product, `_root` and legacy layouts). Ask on ambiguity. Note the resolved path and adjacent `verify.md`, even outside the 3 recent paths. Set `TRACE_TO_CONTRACT = yes` when a governing spec exists, else `no`.
+- Follow the scope feature's spec pointer. Otherwise match branch, feature and touched surfaces within the corresponding spec directory (including product, `_root` and legacy layouts). Look for `NNNN-<feature>.md` or `NNNN-<feature>/index.md`. Ask on ambiguity. Note the resolved path and adjacent `verify.md`, even outside the 3 recent paths. Set `TRACE_TO_CONTRACT = yes` when a governing spec exists, else `no`.
 - Note whether `design.md` exists at the project root; use its path only when a **component** or **page/flow** file is in scope, else `none`.
 - Read `AGENTS.md` (canonical; `CLAUDE.md` if absent) as project context (short and cheap). Also note the build approach as one line: the slice shaping approach the team chose, recorded in the scope header (or root `AGENTS.md`), e.g. thin end to end path, thinnest usable whole core loop, UI first shell on placeholders, full user journey per phase. It doesn't branch the logic; it calibrates your judgment when writing (Step 8, rule a).
 - Read `package.json`, note `scripts.test`. `RUN_COMMAND` = `<pkgmgr> test` when a `test` script exists (`<pkgmgr> run test` for npm); a raw invocation (e.g. `<pkgmgr> exec vitest run`) only when none does.
