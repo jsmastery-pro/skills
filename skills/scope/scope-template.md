@@ -17,9 +17,9 @@ Reference shapes for writing the scope and the completion report. Rules live in 
 
 **Build approach:** <Tracer Bullet | Skateboard | Facade | Journey> (<one-line principle>).
 **Workflow:** <Prototype | Alpha | Beta | GA> (<what runs after develop, e.g. Beta = check verify, then test>). The project default level of rigor. `/architect` is the recommended first stop for a feature with a real decision, but skippable when you already know the build. Any feature can carry its own tag (e.g. `· GA`) to do more or less.
-**Constraints:** <only what the engineer mandated: platform or runtime, existing systems, compliance, deadline>. `/architect` honors these. Omit the line when none.
+**Constraints:** <explicit engineer mandates only, e.g. runtime, existing systems, deployment restrictions, compatibility, compliance, fixed deadlines>. `/architect` honors these. Omit when none.
 
-_These are recommendations to keep your build orderly, not requirements. Skip anything that does not fit: if you already know how to build a feature, use `/develop` and skip `/architect`. You decide when a feature is `done`._
+_Build approach and workflow are recommendations. You choose which stages to run and when a feature is `done`. Explicit constraints remain binding until you revise them._
 
 ## At a glance
 
@@ -54,8 +54,8 @@ Capture conventions, then install lint, format, and pre-commit enforcement from 
 <!-- DESIGNED: /architect captured spec 0002 and filled in the shape below. The 2 to 5 boxes under
      "Build it" are a ROLLUP of the spec's ## Build plan: every table, column, and policy lives in
      the spec, NOT here. This is what a feature looks like right after its spec is captured. -->
-Persistence conventions plus the entities slice 1 needs: users, teams, memberships, standup entries. Later slices add their own.
-**Done when:** slice 1 entities are migrated and live, and the conventions (keys, tenancy, audit fields, migrations) are recorded for later slices to extend.
+Account for known future needs in persistence conventions. Implement only slice 1 entities: users, teams, memberships, standup entries. Later slices add their own.
+**Done when:** migrations are applied, the live schema matches required entities, relationships and constraints, and persistence conventions are recorded for later slices.
 - [x] Design it (spec): `/architect data model`
 - [ ] Build it: `/develop data model`
    - [ ] Schema + constraints: tables, keys, unique/check, cascades (AC-1..6)
@@ -131,19 +131,21 @@ Partial catalog; finish the remaining pieces via /develop. code in `src/catalog/
 
 ## Large product: epic split
 
-When `scope.md` outgrows a comfortable scan (roughly a dozen plus features across clearly distinct areas), split by epic: **rename `scope.md` to `docs/scope/index.md`** (keep the At a glance table across all epics + a one line status rollup per epic, each linking its file), and **move each area's feature sections out into its own `docs/scope/<epic>.md`**. Promote **on demand**; don't split a small product early. File names are always **semantic** (`scope.md` / `index.md` / `<epic>.md`), never numbered. A repo holding several independent products gives each its own `docs/scope/<product>/` the same way, with a top level `docs/scope/index.md` mapping the products (one line + rollup each).
+Split only when `scope.md` outgrows a comfortable scan (roughly a dozen or more features across distinct areas). Rename it to `index.md` in the resolved scope directory. Keep the header (constraints, build approach, workflow), At a glance table and feature IDs. Move sections into semantic, unnumbered `<epic>.md` files, add a linked status rollup per epic and update affected links. In a separate repository-level product index, update only this product’s link and rollup.
 
 ## Completion report block
 
-Lead with what the pass produced and the first step; the approach, tier, and full list are in the scope file itself (per `docs/conventions.md`). Template:
+Lead with results and the first step per `docs/conventions.md`. Follow the active mode’s priorities and reporting rules. Omit empty optional lines.
 
 ```
-## /scope <plan | replan | add> Â· <product, one line>
+## /scope <plan | replan | add> · <product, one line>
 
 **<N> features planned (<M> already on the scope, <K> deferred), build approach <name>, workflow <tier>.**
-Next: /clear, then <the first unticked box, usually `/architect <first feature>`, or `/audit` if a brownfield repo has no root AGENTS.md>
-Heads up: <decision debt (count + features), a feature bumped to a higher tier, a `needs a decision` foundation, or a genuine risk>   (omit if none)
-Scope written to <docs/scope/scope.md>.
+Next: /clear, then <recommended action from the first relevant unchecked box>.
+Parallel work: <independent ready features>.
+Blocked: <features and unmet dependencies>.
+Heads up: <decision debt count, features and resolution commands, metadata mismatches, tier changes, foundations needing decisions, or risks>.
+Scope written to <resolved scope file or index path>.
 ```
 
 _Context hygiene: the scope, the specs, and `AGENTS.md` are the durable state, so the workflow hands off through files, not the chat. Advise `/clear` between units (after `/scope`, after each `/architect`, between features) and `/compact` mid unit if one run gets long. On Claude Code use `/clear` / `/compact`; use your agent's fresh session equivalent elsewhere._
