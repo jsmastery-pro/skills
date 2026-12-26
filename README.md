@@ -52,7 +52,7 @@ Each skill's instructions live in its `SKILL.md`, which is what every client rea
 
 **Any single change:** run only what it needs. A bug goes straight to `/debug`. A small change can be `/develop` then `/check verify`.
 
-**Monorepo:** the scope follows the product (one product, one scope, even across a frontend, APIs, and services); each workspace keeps its own AGENTS.md, stack, and commands.
+**Monorepo:** one scope per product, even across a frontend, APIs and services. Each workspace uses its own stack and commands, inheriting shared conventions and applying nested `AGENTS.md` where present.
 
 ### The feature loop
 
@@ -89,7 +89,7 @@ For each skill: what it does, and when to run it.
 When: to start a new product or plan the next slice. Greenfield: run it first. Brownfield: it enrolls what already exists, then plans the new work. Monorepo: writes one scope per product, not per workspace.
 
 **audit**: Writes the AGENTS.md context files that give every skill your project's stack, commands, and conventions.
-When: brownfield, run it first. Greenfield, run it after the stack is chosen and the project is scaffolded. Monorepo: gives each workspace its own nested AGENTS.md.
+When: brownfield, run it first. Greenfield, run it after the stack is chosen and the project is scaffolded. Monorepo: records shared conventions at the root and local differences in nested AGENTS.md files where needed.
 
 **architect**: Runs a deep design conversation and writes the decision as a build spec.
 When: a load bearing choice is unmade (a stack, a data model, a provider, a page design), or `/develop` says a decision is owed. Greenfield: it decides the stack first. Monorepo: reads each touched workspace's stack.

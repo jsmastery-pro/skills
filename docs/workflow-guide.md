@@ -84,9 +84,9 @@ Whatever you pick is recorded as the project default. Any single feature can ove
 
 Before it finishes, `scope` makes one more recommendation, how much workflow this project wants by default. Not every project needs the full loop, and a small app should not be pushed through review and a separate test suite for a styling tweak. So it proposes one of four depths, with a clear recommendation you can override, and explains what each one runs. The depth is only the suggested checking tail after `develop`, and the suggested point to call a feature done, never a track you are locked onto: you run or skip any stage and declare `done` when you decide it is. It does not turn off the gate, so at every depth a feature that needs a real decision still goes through `architect` first (or records an assumed spec).
 
-- **Prototype.** Just `develop`, nothing after it. You rely on `develop`'s own build time self check, it typechecks the code and renders the screen to look at it when it can, plus your own eye. No `check` verify, no test suite, no review. Because you have chosen to skip separate verification, `develop` marks the feature done itself once it is built and self checked. Good for throwaway prototypes, experiments, and personal projects.
-- **Alpha.** After `develop`, `check` in verify mode on the real running app, which marks the feature done when it passes. No separate test suite or second opinion unless a feature asks for it. Good for low risk features and internal tools you still want proven.
-- **Beta.** After `develop`, `check` in verify mode, then `test`, which closes the feature. No fresh model review by default. Good for most real products.
+- **Prototype.** Just `develop`, nothing after it. You rely on `develop`'s own build time self check, it typechecks the code and renders the screen to look at it when it can, plus your own eye. No `check` verify, no test suite, no review. Because you have chosen to skip separate verification, `develop` offers to mark the feature done once it is built and self checked. Good for throwaway prototypes, experiments, and personal projects.
+- **Alpha.** After `develop`, `check` in verify mode on the real running app, which offers to mark the feature done when it passes. No separate test suite or second opinion unless a feature asks for it. Good for low risk features and internal tools you still want proven.
+- **Beta.** After `develop`, `check` in verify mode, then `test`, which offers to close the feature after passing. No fresh model review by default. Good for most real products.
 - **GA.** After `develop`, `check` in verify mode, `test`, a `check` review on a different model, then a `document` step, and most features are treated as needing a spec. Good for high risk work, payments, sign in, compliance, or a team codebase.
 
 So a light tier does not mean skipping `architect`. It means low rigor features rarely need a decision in the first place, so you seldom reach it, and when one does need a decision the gate still routes you there. Every stage after `develop` is a suggestion you run or skip, and `done` is always yours to declare, never a status a skill withholds until boxes are ticked. The `Prototype` tier is simply the one where, having opted out of separate verification up front, `develop` will offer `done` the moment a build self checks. The one thing the workflow still asks at every tier: write a load bearing decision down. A feature built on an assumed decision owes ratification (`architect`), and stays flagged until it gets it, but that flag never blocks you from marking `done`.
@@ -159,7 +159,7 @@ Throughout, one standard governs the interface, that every screen must leave as 
 
 The delivery style you chose back in stage 1 decides how these parts come together. Thin thread first means the screen binds to the real backend in the same pass. Look first means the screen stands up on fake data now and gets wired later.
 
-**When the build lands,** `develop` moves the feature's spec from `Proposed` to `In Progress`, ticks the parts of the plan that truly landed, and updates the scope. It does not mark the feature fully done, because that waits for verification and tests. Finally it writes concrete steps to check the feature by hand, derived from the acceptance criteria, and asks whether to save them to a small `verify.md` beside the spec or just show them to you.
+**When the build lands,** `develop` moves the feature's spec from `Proposed` to `In Progress`, ticks the parts of the plan that truly landed, and updates the scope. You decide when to mark it done. Skipped checks stay visible. Finally it writes concrete steps to check the feature by hand, derived from the acceptance criteria, and asks whether to save them to a small `verify.md` beside the spec or just show them to you.
 
 #### Stage 6, prove it runs
 
@@ -167,7 +167,7 @@ You run `check` in its verify mode. It drives the real running app and proves th
 
 #### Stage 7, write the tests
 
-You run `test`. It writes a real test suite for the code you just changed, working out your test framework, and asking and remembering it the first time. It covers the normal path, the edge cases, the error states, and the accessibility of any interface. When verification has passed and the tests are in, the feature can finally be marked done, and its spec moves from `In Progress` to `Accepted`.
+You run `test`. It writes a real test suite for the code you just changed, working out your test framework, and asking and remembering it the first time. It covers the normal path, the edge cases, the error states, and the accessibility of any interface. Passing tests prompt a completion offer. Your confirmation moves an `In Progress` spec to `Accepted`. An `Assumed` spec stays flagged for ratification.
 
 #### Stage 8, get a second opinion
 
@@ -197,7 +197,9 @@ The worked example was a brand new project. Two common situations differ slightl
 
 On an existing codebase, run `audit` first. It reads your real code and writes the context files, so every later skill understands your stack and conventions before it touches anything. Then `scope` enrolls what already exists and plans the new slice on top. From there the loop is the same.
 
-In a monorepo, which is one repository holding several projects, the scope follows the product, not the workspace: one product gets one scope, however many layers, frontends, APIs, workers, or services implement it. A frontend plus a .NET API serving one product share a single scope, and a feature that touches both stays one feature with one lifecycle; which part does what, and in what order, is worked out in that feature's spec and build plan. Only genuinely independent products, or services you manage independently, get their own scope (when it is unclear, `scope` recommends a grouping and you decide). Each workspace still keeps its own nested context files and commands, and `architect`, `develop`, `check`, and `sync` work inside the workspaces a feature touches using their own commands. One known gap, deferred to a dedicated review: `test` still finds packages through `package.json` and JavaScript tooling, so a mixed repo (for example a .NET API beside a JavaScript frontend) is not fully supported there yet.
+One product shares a scope even across a frontend, a .NET API and multiple services. A business feature has one lifecycle. The spec assigns work and dependencies by workspace. Independent products or explicitly independent services get separate scopes. Shared work lives in `_root` when it serves several products. Existing workspace layouts stay in place until you approve migration.
+
+Use shared conventions plus each workspace's local instructions and commands. Reuse existing foundations and plan missing ones for new areas. The feature override takes precedence over the product's build approach, then the repository default. Mixed-stack testing remains a separate review. The `test` skill still uses JavaScript package discovery, so frontend results cannot establish .NET coverage.
 
 ---
 

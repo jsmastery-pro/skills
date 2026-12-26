@@ -42,11 +42,11 @@ Only in refactor mode. It drives the app twice and holds two output sets, so run
 
 ### Step 0b: Load the spec contract (if a governing spec exists)
 
-Before scoping, find the governing spec: the feature dir `docs/specs/NNNN-<feature>/` (or single file `docs/specs/NNNN-<feature>.md`) this change implements. Match by branch/feature name or touched surfaces; a scope under `docs/scope/` points to the spec. No governing spec (a trivial change with no record)? Skip this step and verify against observed behavior only.
+Follow the target feature's spec pointer first. Otherwise match branch, feature and changed paths within the mirrored spec directory (product, `_root` or legacy workspace, under the active artifact base). Resolve ambiguity before proceeding. Read the linked file or directory index. No governing spec for a trivial change → verify observed behavior.
 
 The spec carries the contract: `## Requirements` with IDed acceptance criteria (`AC-1`, `AC-2`, …) plus the surfaces it specs (pages, routes, tables, migrations). Load the checklist:
 
-1. Prefer the per feature `verify.md` beside the spec (`docs/specs/NNNN-<feature>/verify.md`) if present; `/develop` emits it as concrete, already resolved verify steps tagged with the `AC-N` each exercises:
+1. Prefer the per feature `verify.md` beside the spec if present; `/develop` emits it as concrete, already resolved verify steps tagged with the `AC-N` each exercises:
    ```markdown
    # Verify: <feature> · spec NNNN
    ## UI / manual
@@ -62,7 +62,7 @@ You now hold the `AC-N` list to confirm and the specced surface list to confirm 
 
 ### Step 0c: Calibrate "working" to the build approach
 
-Know what this slice was meant to be. Read the build approach for THIS feature with precedence: the feature's scope row `Approach` override if its row declares one, else the project default (root `AGENTS.md`, else the scope header). A feature declaring its own approach (e.g. a Facade prototype in a Skateboard project) is verified by ITS approach; others use the project default. If neither records one, use the reasoned default (an end to end / Tracer Bullet slice for production work) and note the assumption. The wrong bar produces false failures or false passes.
+Know what this slice was meant to be. Read the build approach for THIS feature with precedence: the feature's scope row `Approach` override if its row declares one, else the project default (selected product header, else root `AGENTS.md`). A feature declaring its own approach (e.g. a Facade prototype in a Skateboard project) is verified by ITS approach; others use the project default. If neither records one, use the reasoned default (an end to end / Tracer Bullet slice for production work) and note the assumption. The wrong bar produces false failures or false passes.
 
 The judgment: what did this slice promise to make real, and what is it still allowed to fake? Verify the former hard; don't fail the slice for the latter. Common framings and their bars: a thin end to end path wired through every layer (the whole path carries a real request to a real result); a thinnest usable core loop (that one loop genuinely works, not the trimmings); a UI first shell wired to placeholders (shell and placeholder flow render and navigate; a stubbed data source is the plan, not a defect); a full user journey per phase (the journey end to end, not isolated screens). Let the label set the bar, then carry it into the scope and conformance verdict. Acceptance criteria say what must be true; the approach says how much of the stack behind them is real yet.
 

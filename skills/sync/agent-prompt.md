@@ -78,7 +78,7 @@ Root `AGENTS.md` carries two mirrored fields. Each has exactly one source of tru
 Three rules bind every skill that touches them. Never overwrite curated prose in either field. Fill a field only when it is missing or still a placeholder. When a field and its source disagree, flag the divergence and name the file you read the source from, rather than picking a winner.
 <!-- ROOT-FIELD-CONTRACT:END -->
 
-What `/sync` does with them: reconcile, one line at a time.
+Apply these root mirrors only to repository-wide values. Never copy one product's approach or workspace stack into a shared root. Flag uncertain ownership under `CONFLICTS`.
 
 - **Missing the value its source sets** (e.g. a greenfield root seeded before the architecture spec landed, or a root with no build approach line while the scope header names one): add that one line surgically, and record it under `AGENTS_UPDATED`.
 - **Field and source disagree**, or root's version is elaborated curated prose, or you cannot tell which side is authoritative: do not overwrite. Flag it under `CONFLICTS`, naming the spec or scope file you compared against.
@@ -128,17 +128,18 @@ For each path in DELETED_PATHS:
 A spec's status mirrors its feature's build lifecycle:
 - `Proposed`: not yet built (scope `planned`).
 - `In Progress`: being built (scope `in-progress`).
-- `Accepted`: built and verified (scope `done`); a spec is not `Accepted` until its feature ships.
-- `Superseded`: replaced by a later spec (never set this from scope status; flag under `STALE_SPECS` instead).
+- `Accepted`: the engineer marked the feature `done`. This alone proves no particular check ran.
+- `Assumed`: always preserve and report for `/architect` ratification, even on `done`.
+- `Superseded`: preserve and flag stale links under `STALE_SPECS`.
 
 For an **umbrella decision**, reconcile the linked `index.md` (child specs carry no status and are not reconciled).
 
 This applies **only to specs that link to a buildable scope feature.** A **standalone decision spec** (a foundational/stack or cross cutting standard with no linked feature) is decision status: `Proposed` when written, `Accepted` once ratified, never feature mirrored. Leave it as is; do not reconcile or flag it under `STALE_SPECS` (e.g. "no linked feature found") merely for having no linked feature, that is expected, not a mismatch. Only genuinely stale/superseded standalone specs (Step 5) get flagged.
 
 For each spec whose linked feature appears in the reconciled scope:
-1. Find the feature this spec governs (its title/links reference a scope feature, which may link back).
+1. Resolve the unique linked feature by scope and spec paths. Titles or numbers alone can collide across products.
 2. Read the feature's current scope status and derive the target spec status from the mapping above.
-3. **Read the spec again just before writing** (a teammate or another session may have edited it). If the `**Status**:` line already equals the target, do nothing (idempotent). Otherwise make a single surgical edit to that one line only.
+3. Re-read the status immediately before writing. Preserve `Assumed` and `Superseded` as above. Keep `Proposed` until implementation starts, even if design alone made the row `in-progress`. Skip unchanged targets. Apply only unambiguous, forward transitions to that single line.
 4. Record the change under `SPEC_STATUS_RECONCILED`.
 
 **Do not guess.** If a feature linked spec is ambiguous (no confident link to exactly one feature, unclear mapping, status already `Superseded`, or a downgrade you can't explain), do not edit; flag the mismatch under `STALE_SPECS` and leave the line as is.
@@ -153,25 +154,25 @@ Be **strict**, noise erodes trust. Read a spec only if the changed paths plausib
 
 You are the **universal sub task reconciler**: `/develop` ticks its own sub tasks; `/test`, `/audit`, and `/sync` sub tasks have no one else. For **every feature the diff touched**, evaluate each of its sub tasks again against repo evidence (not just what this diff added) and tick the genuinely complete ones: the diff picks *which features* to check again, the repo state decides *which sub tasks are done*. Look directly with Read/Bash/Grep/Glob.
 
-**Malformed scope** (no `At-a-glance` table or feature sections, a status that is not standard, broken headings, a bad hand edit): do not edit it; note `scope malformed: <file>, needs a human or /scope re-run` under `SCOPE_RECONCILED` and skip it. Never act on a misread.
+**Malformed scope:** expect the At a glance table in `scope.md` or the product's epic index and sections in that file or linked epics. If links, IDs, headings or statuses disagree, report the conflict under `SCOPE_RECONCILED` and skip unsafe edits.
 
 > Step 1's source file filtering (dropping `*.test.*`, `docs/**`) governs what you sync AGENTS.md from; it does not limit reconciliation. Here you may and should inspect test files, AGENTS.md, and config to judge completion.
 
 Evidence per sub task type (tick `[ ]` → `[x]` when the evidence is clearly present):
-- **UI / data model / backend / integration / data integration** → the corresponding files exist in the feature's code area (components/pages, schema/migrations, services/endpoints, the mock replaced by a real query).
-- **Build it (+ milestones)** → the feature's code exists in its area (milestone chunks present); `/develop` usually ticks these itself.
-- **Verify it** → a `verify.md` beside the spec, or a recorded passing runtime verification for the feature.
-- **Test it** → test files cover this feature's area (search the area + test dirs).
+- **UI / data model / backend / integration** → confirm the required behavior in the implementation across all involved paths. For schema changes require evidence of migration and live schema confirmation.
+- **Build it (+ milestones)** → confirm all tasks of each milestone and its required build checks. Tick Build only when all milestones are complete.
+- **Verify it** → recorded passing runtime results for this feature and revision. A checklist alone proves nothing.
+- **Test it** → recorded passing tests covering all required areas of this revision. Test files alone or partial coverage are insufficient.
 - **Review it (fresh model)** → a findings file for this feature under `docs/reviews/` (`/check review`'s output).
 - **Document it** → a PR body, a `CHANGELOG.md` entry, or a release note covering this feature (`/document`'s output).
 - **SEO & metadata** → metadata/structured data present on the feature's pages.
 - **Sync (record conventions)** → the area's `AGENTS.md` exists and reflects the feature.
 - **Coding standards / tooling** → linter/formatter/`pre-commit` config present in the repo.
 
-Then update the feature's **status**, in the `At-a-glance` table AND beside its heading: keep it `in-progress` while a box the feature actually has (`Build it` + its milestones, plus `Verify it` / `Test it` when the tier includes them) is still unticked; set `done` once all of the feature's present boxes are ticked. Never downgrade a feature the engineer already marked `done` (a step they chose to skip is recorded as skipped, not a reason to reopen it).
+Update the feature heading and corresponding At a glance row together. Advance to `in-progress` on confirmed work. Only set `done` with explicit engineer confirmation. Preserve prior acceptance and skipped steps, flag discrepancies and never infer acceptance from ticks. Reconcile linked spec status against the updated row using section 4.
 
 - **Strictly status only.** Never add, remove, rename, or reorder features or checkboxes (that's /scope's). Skip `existing` and `dropped` features entirely. Never invent a feature for code that has no section; if shipped code clearly matches no feature, note "unmapped: <area>, run /scope to enroll this off plan work" under `SCOPE_RECONCILED`.
-- **Attribution across features and workspaces.** Only tick a sub task when the file→feature mapping is **unambiguous** (the file lives in that feature's code area and matches that sub task). A feature may span workspaces (frontend, API, services): its code area lists each, and a changed file in any of them maps to it. Only in an existing per workspace layout does a changed file's **workspace** (`apps/<x>/…`) select `docs/scope/<x>/`; never tick a feature in another product's or workspace's scope. If an area maps to more than one feature, do not guess; note `ambiguous: <area> → <featureA> / <featureB>` under `SCOPE_RECONCILED`.
+- **Attribution:** require an unambiguous code path and task match. One feature can span several workspaces. Check the whole milestone before ticking it. A shared path alone cannot identify the owner. Report ambiguous matches under `SCOPE_RECONCILED` with candidate features. Never change unrelated products or legacy scopes.
 - **Idempotent**: a box already `[x]` stays `[x]`; running it again changes nothing.
 - **Conservative**: tick only on clearly present evidence; when unsure, leave it.
 - **Git**: if root `AGENTS.md` `## Git` says `integration: on` and `commit` is not `manual`, offer to commit the reconciliation with a one line subject (`chore(sync): reconcile docs`) plus the `Co-Authored-By` trailer; never push.

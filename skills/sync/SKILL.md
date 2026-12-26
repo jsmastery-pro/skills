@@ -23,7 +23,7 @@ Closes the loop on a completed change: syncs AGENTS.md files, the scope, and lin
 | Action | /sync | Owner |
 |---|---|---|
 | Edit existing root/nested AGENTS.md | ✅ maintains | /sync |
-| Reconcile root AGENTS.md's `## Build approach` line to the scope header's approach (surgical single line edit, like the stack) | ✅ maintains; flags a curated divergence | /sync |
+| Mirror a shared build approach into root AGENTS.md, never a product-specific override | ✅ flag conflicts | /sync |
 | Add a one line pointer to `design.md` (the UI design system) in the nearest AGENTS.md when a change establishes one | ✅ maintains (pointer only) | /sync |
 | Create nested `<area>/AGENTS.md` for an area **net new in this change** | ✅ creates (diff = full area context) + adds root pointer | /sync |
 | Create nested doc for an **already existing** undocumented area (only sliced by the diff) | ❌ flags "run /audit" | /audit |
@@ -31,7 +31,7 @@ Closes the loop on a completed change: syncs AGENTS.md files, the scope, and lin
 | Reconcile a spec's `**Status**:` line to its feature's scope status (`planned`→`Proposed`, `in-progress`→`In Progress`, `done`→`Accepted`; an `Assumed` spec is the exception: leave it `Assumed` and surface it, never reconcile it to `Accepted`) | ✅ Status line only | /sync |
 | Clear an `Assumed` spec (move it out of `Assumed`) | ❌ flags as decision debt "run /architect to ratify" (never reconciled to the feature status; only ratification clears it) | /architect |
 | Edit a spec's **content** / supersede it | ❌ flags as stale | /architect |
-| Reconcile the scope, for the **relevant** scope file(s) only (not all of `docs/scope/`), tick **any** completed sub task from repo **evidence** (code, tests, AGENTS.md), advance status | ✅ corrects | /sync |
+| Reconcile only affected features and their status entries from evidence. Preserve engineer decisions and require explicit confirmation for `done`. | ✅ progress only | /sync |
 | Add / reorder features or sub tasks in the scope | ❌ leaves alone | /scope |
 | Overwrite or rewrite curated AGENTS.md prose | ❌ flags conflict instead | human |
 
@@ -81,8 +81,8 @@ Remove duplicates, then **filter to source files** to sync *from*:
 Using your agent's file search/glob tools:
 - Note whether a root `AGENTS.md` exists.
 - Find every `AGENTS.md` (root + nested), excluding `node_modules/` and `.git/`.
-- Find all specs under `docs/specs/` whose names start with a digit, sorted.
-- Find the scope file(s) whose features the diff actually touches, by matching changed files to features' code areas: one product scope can cover several workspaces; only in an existing per workspace layout does a changed file's workspace `apps/<x>/…` select `docs/scope/<x>/`. Never read or pass all of `docs/scope/`.
+- List numbered spec files and numbered directories' `index.md` across the active specs base. Resolve links relative to the selected scope. Numbers alone can recur across products.
+- Match changed paths to feature code pointers (a feature can span workspaces). Search narrowly across product, shared and legacy workspace scopes. Include the matching product index for epic table updates. Never pass the entire scope tree. Flag ambiguous ownership instead of guessing.
 
 Note the **paths** plus the changed file list and diff command; read the files at write time. Read root AGENTS.md contents now (short and useful to anchor on). For each changed file, note its nearest enclosing directory with a `AGENTS.md` (root or nested); that's the context file most likely to need an update.
 

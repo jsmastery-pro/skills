@@ -24,7 +24,7 @@ Adopt this role for decomposition. You are a senior engineer whose instinct is: 
 - **Deferred (added as later strands):** Capabilities that can be removed without preventing the core behavior from working, violating its acceptance criteria or established constraints, or leaving the targeted integration risks unproven (e.g. invitations, editable templates, reminders, history, search, admin, insights).
 
 ## Sequencing
-Foundations (stack, data model, design system) → the one core loop slice (= skeleton, merged) → thicken segments one at a time, each shipped end to end. Most slices lean on the foundation specs, so few need their own.
+Applicable foundations (stack, data model for stored state, design system for UI) → the one core loop slice (= skeleton, merged) → thicken segments one at a time, each shipped end to end. Most slices lean on the foundation specs, so few need their own.
 
 ## Grade
 Production, minimal. Everything built is real and shippable, just narrow in scope.

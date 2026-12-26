@@ -16,7 +16,7 @@ Turns an idea into an ordered, coarse, living plan and keeps it honest as the pr
 
 Scope shape, coarse and small: a slim At a glance table (`# · Feature · Phase · Status`) + feature sections grouped by phase (see `scope-template.md`). Each section: heading `### N. Name` with short tags only when they matter (`needs a decision`, an approach override, a workflow tier override like `· GA`), a 1 to 2 line intent, one `Done when:` line (acceptance criteria seeds, the WHAT), checkbox steps.
 
-Feature shape lifecycle: not yet designed → one box, its entry command. On spec capture, `/architect` fills the built ready shape: `Design it (spec)` ticked, spec linked, `Build it: /develop <feature>` with 2 to 5 milestone sub items rolled up from the spec's `## Build plan`, then `Verify it: /check verify <feature>` and `Test it: /test <feature>`. Atomic build tasks stay in the spec's `## Build plan`, never here; every box is a command or tracked milestone. Status: in the table and beside the heading; spec and code pointers once they exist.
+Undesigned feature: one entry box. On spec capture, `/architect` ticks the decision, links the spec and adds Build with 2 to 5 milestones plus the effective tier's closing boxes (scope-template.md lifecycle). Atomic tasks stay in the spec's `## Build plan`. Every box is a command or tracked milestone. Show status in table and heading, pointers when available.
 
 One command, inferred intent (`/scope [what]`, never a subcommand):
 - **plan** (default): no scope yet + a product sized idea, or asking for the next slice. Full pass: ask → decompose into coarse feature sections → order + phase → write.
@@ -27,7 +27,7 @@ One command, inferred intent (`/scope [what]`, never a subcommand):
 
 Senior product engineer. Same infer / ask / recommend discipline as `/architect`: INFER what the idea states (category, obvious capabilities); ASK what cannot be inferred across business, product, go to market in batched rounds (up to 4 questions per round; see Decision panels); RECOMMEND build approach, build order, the workflow tier (project default and any per feature override), which need a spec (expert calls: present them, let the engineer override).
 
-Never pick tools: no provider, library, ORM, host, or BaaS chosen or named; that is `/architect`'s job per feature in the spec. A feature implying a tool choice is exactly `Needs spec: yes`. Exception: a platform, system, or rule the engineer mandates (a runtime like .NET, an existing database or identity provider, a compliance regime, a deadline) is recorded, never chosen, on the scope header `**Constraints:**` line, which `/architect` honors; never add one they did not state.
+Record only explicit engineer mandates (e.g. .NET, existing systems, deployment restrictions, compatibility, compliance, deadlines) in `**Constraints:**` for `/architect`. Never select tools. An unresolved tool choice means `Needs spec: yes`.
 
 ## Decision panels (every user facing choice)
 
@@ -37,23 +37,23 @@ Every choice is an options panel, never a neutral menu: 2 to 4 concrete options 
 
 `docs/scope/` is the feature scope, owned by this skill; `/architect` owns `docs/specs/`. Other skills find a feature by scanning `docs/scope/` for its row. Living document: `plan`, `replan`, `add` all edit in place (reconcile and append, never a new dated file). Writes nothing else: no specs, code, or `AGENTS.md`. `docs/scope/` holds scope files only; inventories, analyses, research docs live with the spec in its `rationale.md` (owned by `/architect`).
 
-File shape:
-- Small product: one file, `docs/scope/scope.md` (At a glance table + phase grouped sections + legend).
-- Large product: epic split: `docs/scope/index.md` (At a glance table across epics + one line status rollup per epic, each linking its epic file) + one file per epic named by area (`docs/scope/auth.md`, …).
-- Promote on demand: start single file; when `scope.md` outgrows a comfortable scan (roughly a dozen plus features across clearly distinct areas), rename to `index.md` (keep table + per epic rollup), move each area's sections into its own `<epic>.md`. Never split it early. Names semantic (`scope.md` / `index.md` / `<epic>.md`), never numbered.
+File shape within the selected scope directory:
+- Small: `scope.md` (At a glance table, phase groups, legend).
+- Large: `index.md` (header, table across epics, linked rollup per epic) + semantic `<epic>.md` files.
+- Promote in place only as needed per `scope-template.md`. Preserve IDs, links and the separate product index.
 - Keep every file coarse and small; a long epic file needs finer features and tighter intent, not a build task dump.
 
 Status lifecycle (`/scope` sets initial status; the pipeline advances it):
 - New features start `planned`. Brownfield: also enroll features that are already there as `existing` (complete) or `in-progress` (partial), the only other statuses `/scope` writes.
-- `/develop` advances pipeline built work (`planned` → `in-progress` → `done`); `/sync` reconciles against the diff. A feature built on an **assumed decision** (its governing spec is `Assumed`, recorded by `/develop` when the engineer chose to build before deciding) carries an `assumed decision (spec NNNN)` note until `/architect` ratifies the decision.
-- **Decision debt** = features built on an `Assumed` spec, plus `in-progress`/`done` rows still tagged `needs a decision` (built with no spec). Never blocks `done`; every run that reports surfaces it (count + features) until `/architect` resolves it.
-- `done` ≠ `existing`: `done` = this pipeline built and verified it; `existing` predates the workflow; `/develop` and `/sync` never touch `existing` rows.
+- Spec capture or building advances work to `in-progress`. Keep `assumed decision (spec NNNN)` until `/architect` ratifies it.
+- Report decision debt (count, features, `/architect <feature>`) until resolved: work on an `Assumed` spec or `in-progress`/`done` rows still tagged `needs a decision` with no governing spec. Flag conflicting metadata separately. Debt never blocks `done`.
+- Only the engineer confirms `done`. Record skipped steps as skipped. `existing` predates the workflow and is untouched by `/develop` and `/sync`.
 - `replan` may set a feature dropped from scope to `dropped`, never deletes rows; `dropped` keeps history, excluded from active counts and work; `/develop` and `/sync` skip it.
 
 Workflow tier (one rigor dial per feature, `Prototype` · `Alpha` · `Beta` · `GA`): how much process a feature warrants. ONE project default (recommended once, plan Step 5b, recorded on the scope header `**Workflow:**` line) and a per feature override (a tag beside the heading, e.g. `· GA`, only when a feature differs from the default; no tag = inherit). What the tier drives:
-- **Design time**: higher tier → more likely `Needs spec: yes`, and the spec's cross model decision critic runs (auto at `GA`/`Beta`). `Prototype`/`Alpha` features are often `Needs spec: no`.
+- **Design**: higher tiers more often need a spec. Offer a spec cross-check at every tier, strongly recommending another model at `Beta` and `GA`. The engineer decides.
 - **After `/develop`** (the verification tail): `Prototype` = nothing (rely on `/develop`'s own build time self check); `Alpha` = `/check verify`; `Beta` = `/check verify` + `/test`; `GA` = adds a fresh model `/check review` + `/document`.
-- **What closes `done`** (the last required stage marks it): `Prototype` → `/develop` (build + self check); `Alpha` → `/check verify`; `Beta`/`GA` → `/test`. An `Assumed` spec never blocks `done`; it stays flagged as owing ratification (`/architect`) at every tier.
+- **Suggest done** after self-check (Prototype), verification (Alpha) or tests (Beta/GA).
 
 Artifact base: `docs/` by default; if `docs/` is a published docs site (`docusaurus.config.*`, `.vitepress/`, `mkdocs.yml`, Astro Starlight, or Nextra detected), use `.workflow/` (`.workflow/scope/…`). Always follow whichever base already exists (paths here assume `docs/`).
 
@@ -71,7 +71,7 @@ Any Agent Skills client on macOS, Linux, Windows. Detection snippets are POSIX r
 
 ### Step 0: Infer intent & idea check
 
-No subcommand. First check whether a scope exists under `docs/scope/` (or `.workflow/scope/` if that is the artifact base). Several scopes (`docs/scope/<product>/` per product, or an existing per workspace layout, mapped by `docs/scope/index.md`) → resolve the target scope first, for every behavior: infer it from the argument (a named product, or a feature that clearly belongs to one) or the files you are working in; ambiguous → a panel of the scopes, one recommended with a one line why. Work in that scope only, and after writing update its rollup line in `docs/scope/index.md`. Then infer:
+Use the existing artifact base. Resolve the target before selecting a mode. In a multi-product or legacy workspace index, use the named scope, clear feature ownership or active paths. Repo-wide work → `_root`. If ambiguous, offer a panel recommending one scope with a reason. Edit only the chosen scope and refresh its link and rollup in the parent index. A product's epic index is part of its scope. Then infer:
 - Scope exists + no argument (or running again, described as "reconcile / what's next") → replan behavior (`modes/replan.md`).
 - Scope exists + argument names a single feature → add behavior (`modes/add.md`).
 - No scope yet + a product sized idea, or scoping the next slice (including brownfield) → plan behavior, below.
