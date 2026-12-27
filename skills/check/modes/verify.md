@@ -10,7 +10,7 @@ Spec conformance gate: when a governing spec has IDed acceptance criteria (`## R
 
 ## Asks vs acts
 
-Acts: scopes from git, works out the launch, runs, observes, reports. Asks only when it cannot determine how to start the app or which flow to exercise (e.g. a route needing seeded data or credentials). Never modifies application code; report breakage and point to `/debug` or `/develop`.
+Acts: scopes from git, works out the launch, runs, observes, reports. Asks only when it cannot determine how to start the app, which flow to exercise (e.g. a route needing seeded data or credentials), or whether it may write to a database (Step 3). Never modifies application code; report breakage and point to `/debug` or `/develop`.
 
 ## Artifact ownership
 
@@ -90,6 +90,13 @@ In order:
 Can't tell how to launch it? Ask the engineer for the start command before proceeding.
 
 ### Step 3: Run and exercise
+
+**Get approval before anything writes to a database**: a migration, a seed, or an indirect write (a request to the running app, or a startup that migrates or seeds, so check that before launching).
+- Config, connection strings, environment variables and secrets name a target, they never grant permission. Check which database the command will really reach.
+- Disposable test or personal development database: approved once the engineer or `AGENTS.md` allows this kind of change to it. Go ahead without asking again.
+- Shared development, staging or production: the engineer must approve this specific operation in this session. `AGENTS.md` is not enough.
+- Unclear target, owner or approval → ask. Name the host, database and operation, never the password, and recommend a disposable one.
+- No approval or no answer → write nothing, check what you can without writing (a read only session where possible), and mark the rest blocked.
 
 Launch the app (prefer a background process so you can interact with it). Use a connected MCP where it makes the check real: a browser automation MCP to drive the UI (navigate, click, type, submit, screenshot); a database MCP to confirm the live schema for a data layer criterion (the migration applied check in Step 4b: proof the column really exists, not an assumption). For heavier interaction, spawn a subagent with the tools to drive the browser/CLI and capture evidence, keeping the main context clean. Per scoped behavior:
 - UI → navigate to the route, interact (click, type, submit), screenshot the result and any error state. Check the rendered output, not just a 200.

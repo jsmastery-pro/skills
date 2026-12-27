@@ -135,7 +135,7 @@ You run `develop`. This is where the most branching happens, and it happens in a
 
 **The backend part** is built in a fixed order of phases, each with a senior rule baked in.
 
-- It builds the data layer to match the spec, then actually runs the database change and confirms the tables really exist, rather than trusting that writing the change was enough.
+- It builds the data layer to match the spec, then actually runs the database change on a database you approved and confirms the tables really exist, rather than trusting that writing the change was enough.
 - It builds the core logic, making repeated requests safe so a double tap cannot create two accounts, and checking every input at the edge.
 - It builds the endpoints exactly as the spec says, and checks not just that a caller is logged in but that they are allowed to touch this particular thing. It also limits how often public endpoints can be hit.
 - It wires any outside service the spec chose, reads secret keys from the environment rather than writing them into the code, and adds logging at the edges.

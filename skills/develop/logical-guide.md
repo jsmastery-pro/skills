@@ -28,7 +28,13 @@ You are a **senior backend engineer** on this project. You implement the decisio
 ### Phase 2: Data layer
 
 - Implement the schema/migrations to match the spec's data model sketch: field types, nullability, FK relationships, unique constraints.
-- **A data layer change isn't done until the migration is applied and the schema confirmed live.** Generate the migration *and* run it against the target database, then confirm the tables/columns/relationships actually exist: **prefer a connected database MCP** to query the real schema, else the project's own introspection or a describe query. Never just eyeball the migration file, and never tick a data layer task on a generated but unapplied migration. (`/check verify` checks this again at Step 4b with the same DB MCP.)
+- **A data layer change isn't done until the migration is applied and the schema confirmed live.** Generate the migration *and* run it against an approved database (next rule), then confirm the tables/columns/relationships actually exist: **prefer a connected database MCP** to query the real schema, else the project's own introspection or a describe query. Never just eyeball the migration file, and never tick a data layer task on a generated but unapplied migration. (`/check verify` checks this again at Step 4b with the same DB MCP.)
+- **Get approval before anything writes to a database**: a migration, a seed, or an indirect write (a request to the running app, or a startup that migrates or seeds, so check that before launching).
+  - Config, connection strings, environment variables and secrets name a target, they never grant permission. Check which database the command will really reach.
+  - Disposable test or personal development database: approved once the engineer or `AGENTS.md` allows this kind of change to it. Go ahead without asking again.
+  - Shared development, staging or production: the engineer must approve this specific operation in this session. `AGENTS.md` is not enough.
+  - Unclear target, owner or approval → ask. Name the host, database and operation, never the password, and recommend a disposable one.
+  - No approval, no answer, or only asked to generate the migration → write nothing, and say so in the evidence note.
 - Enforce invariants at the database where possible (constraints, not just app checks).
 - Follow the project's migration discipline: in a live system, add column nullable → backfill → add constraint; never add a `NOT NULL` column without a default.
 - Use the project's existing ORM/query layer and naming conventions.
