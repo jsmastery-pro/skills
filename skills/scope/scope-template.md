@@ -6,7 +6,7 @@ Reference shapes for writing the scope and the completion report. Rules live in 
 - **Clean headings.** A heading is `### <N>. <Feature name>` plus a short status word and short tags **only when they carry real information** (`needs a decision`, a per feature approach override, a workflow tier override like `· GA`). Never a pipe delimited metadata row like `Title | P0 | inherit | …`.
 - **Each fact appears once.** Intent, the definition of done, tasks, and pointers live in the section; the At a glance table is the quick index. Status is shown in the table and beside the heading, and nowhere else.
 - **Only what is set.** No `n/a`, no `inherit`, no empty fields. A pointer line (`spec <n> · code in <path>`) appears **only once those exist**: the spec link added by `/architect` at capture, the code path by `/develop`.
-- **A feature grows a defined shape.** It has a one or two line **intent**, a single **Done when:** line (the acceptance criteria seeds), and **checkbox steps**, which grow per the feature shape lifecycle in `SKILL.md` and the Legend's lifecycle table below (entry box `/audit` for standards & tooling).
+- **Feature shape** follows `SKILL.md` and the Legend below: one or two lines of intent, one `Done when:` line (acceptance seeds) and checkbox steps.
 
 ## Single file scope
 
@@ -25,7 +25,7 @@ _Build approach and workflow are recommendations. You choose which stages to run
 
 | # | Feature | Phase | Status |
 |---|---------|-------|--------|
-| 1 | Stack & architecture | Foundation | in-progress |
+| 1 | Stack & architecture | Foundation | planned |
 | 2 | Coding standards & tooling | Foundation | planned |
 | 3 | Data model | Foundation | in-progress |
 | 4 | Design system & UI foundation | Foundation | planned |
@@ -35,20 +35,17 @@ _Build approach and workflow are recommendations. You choose which stages to run
 
 ## Foundations
 
-### 1. Stack & architecture · in-progress
+### 1. Stack & architecture · needs a decision
 Decide the stack and scaffold a runnable project so every later slice builds on real structure.
 **Done when:** the stack is recorded in a spec and the empty scaffold boots locally and passes build.
-- [x] Decide the stack (spec): `/architect stack & architecture`
-- [x] Scaffold from the decision: `/develop stack & architecture`
-- [ ] Smoke-check it runs: `/test`
-Spec 0001 · code in `./`
+- [ ] Decide the stack (spec): `/architect stack & architecture`
+- [ ] Scaffold from the decision: `/develop stack & architecture`
 
 ### 2. Coding standards & tooling
 Capture conventions, then install lint, format, and pre-commit enforcement from the real scaffolded project.
 **Done when:** root `AGENTS.md` reflects the real stack, and lint/format/pre-commit run clean.
 - [ ] Capture conventions + tooling choices: `/audit`
 - [ ] Install the tooling: `/develop tooling`
-- [ ] Check it runs clean: `/test`
 
 ### 3. Data model · in-progress
 <!-- DESIGNED: /architect captured spec 0002 and filled in the shape below. The 2 to 5 boxes under
@@ -93,14 +90,14 @@ Out of scope for the current build pass, kept so the plan stays honest.
 
 ## Legend
 
-**The decision box.** Every feature carries exactly one, the sub-task whose label ends with `(spec)`. Its wording varies (`Design it (spec)` normally, `Decide the stack (spec)` on Stack & architecture), so skills locate it by that `(spec)` suffix, never by an exact label. Every other box is an execution box and `/architect` never ticks one.
+**Decision boxes** end in `(spec)` regardless of label. Only features needing a decision have one. `/architect` ticks it and links the spec, never ticks execution. Plan both stack boxes and both tooling boxes up front. Scaffold after stack confirmation, install after audit. Use `/test` for optional boot/build and tooling smoke checks after execution.
 
 **Feature lifecycle**: the scope updates as a feature moves; each row is what it shows and who sets it:
 
 | State | Set by | The feature shows |
 |---|---|---|
-| `planned` · needs a decision | `/scope` | one box: `Design it (spec): /architect <feature>` |
-| `in-progress` (designed) | **`/architect` at spec capture** | `Design it` ticked; spec linked; `Build it: /develop <feature>` + **2 to 5 milestones**; the tier's closing boxes (`Verify it` Alpha+, `Test it` Beta+, `Review it` + `Document it` GA); any surfaced follow-up enrolled |
+| `planned` · ordinary feature needing a decision | `/scope` | one box: `Design it (spec): /architect <feature>` |
+| `in-progress` (buildable spec) | **`/architect` at spec capture** | `Design it` ticked; spec linked; `Build it: /develop <feature>` + **2 to 5 milestones**; the tier's closing boxes (`Verify it` Alpha+, `Test it` Beta+, `Review it` + `Document it` GA); any surfaced follow-up enrolled |
 | `in-progress` (building) | `/develop` | milestone sub-boxes tick one by one; code pointer filled |
 | `in-progress` (verified) | `/check verify` | `Build it` + milestones ticked; `Verify it` ticked |
 | `done` | **you, when you decide it is** (any skill sets it when you say so); `/sync` reconciles | boxes you ran ticked, skipped ones marked skipped; the tier's last stage (`Prototype` → after `/develop`; `Alpha` → after `/check verify`; `Beta`/`GA` → after `/test`) is the suggested point to call it done; `/sync` captures conventions |

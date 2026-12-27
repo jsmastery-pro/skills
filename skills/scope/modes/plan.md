@@ -7,6 +7,7 @@ Light scan: skip dependencies and generated output (`node_modules/`, `.git/`, `.
 One product keeps one scope across layers, services and apps. A layered .NET API (`Domain`/`Application`/`Infrastructure`/`*.Tests`) alone is not a monorepo. Before Step 2 read just the applicable routes:
 
 - Multiple workspaces, app manifests or deployables: resolve products first via `modes/plan-monorepo.md`.
+- Independently of implementation maturity, when extending a scope apply the "Run again" rules in `modes/plan-brownfield.md` before adding rows. Deduplicate across the selected scope and all its epics at every status. If no capabilities exist, use only that section of the brownfield route and still plan greenfield foundations.
 - Empty or scaffold only: `modes/plan-greenfield.md`.
 - Existing capabilities: enroll via `modes/plan-brownfield.md`.
 - Mixed: enroll existing work first, then use greenfield guidance for missing foundations in new or incomplete areas.
@@ -48,10 +49,10 @@ Derive foundations, slices and deferred extras from the answers. Per feature:
 - Intent: what and why in 1 to 2 lines. Give one `Done when:` line of essential observable outcomes (e.g. filtering updates the URL, empty and error states render). These seed full acceptance criteria for `/architect`.
 - **Workflow tier**: inherit unless risk, scope or compliance warrants a different tag. In a Beta project consider `· GA` for payments, ledger/balance changes, authorization, production migrations or public API contracts, `· Alpha` for an internal read-only report, `· Prototype` for a spike.
 - **Approach**: only if another strategy fits better, offer a panel with `(recommended) inherit the project default` first plus the Step 3 alternatives (omit the current default). Tag only differences beside the heading (e.g. `· Facade`).
-- **Needs spec?**: the invent test: would building it require a decision the engineer hasn't made? Yes for a provider/library choice, a data model, a cross cutting pattern, the design system, a whole page/screen with no spec yet, or behavior that is not trivial (search, filtering, recommendations). No only for genuinely pure implementation an existing `design.md`/spec/convention covers. Unsure → yes; an unflagged decision is the expensive miss. `GA`/`Beta` tier → almost always yes.
+- **Needs spec?** Apply the invent test in `SKILL.md` to each feature, including overrides.
 - Mark each distinct unresolved decision `Needs spec: yes`. Track shared decisions separately where useful. Reference them from dependents, retaining `yes` for decisions of their own. `/architect` chooses single, umbrella or child specs.
 
-Before design give exactly one entry checkbox: `/architect <feature>` if a decision is needed, otherwise `/develop <feature>`, or `/audit` for standards and tooling. No build subtasks, separate `Next:` line (first unticked box wins), analysis or inventory steps (duplication, call sites, current state belong with the spec).
+Use the two ordered checkboxes per foundation for stack and tooling in `scope-template.md`. Other new features get one: `/architect <feature>` for an open decision, else `/develop <feature>`. No build subtasks, separate `Next:` line (first unticked box wins), analysis or inventory steps (duplication, call sites, current state belong with the spec).
 
 ### Step 5b: Recommend the workflow depth (decision panel)
 
@@ -62,7 +63,7 @@ Recommend from intended use, product risk, and the size and risk of the feature 
   - `Prototype`: throwaway prototypes, experiments, personal one offs; `/develop` suggests `done` after self-check. Only the engineer confirms.
   - `Alpha`: low risk products and internal tools you still want proven.
   - `Beta`: most real products, internal services with consumers.
-  - `GA`: high risk, payments, money movement, auth, PII, compliance, regulated, or team codebases; most features need a spec.
+  - `GA`: high risk, payments, money movement, auth, PII, compliance, regulated, or team codebases.
 
 Record the pick as the project default in the scope header `**Workflow:**` line (see `scope-template.md`).
 

@@ -16,11 +16,9 @@ Turns an idea into an ordered, coarse, living plan and keeps it honest as the pr
 
 Scope shape, coarse and small: a slim At a glance table (`# · Feature · Phase · Status`) + feature sections grouped by phase (see `scope-template.md`). Each section: heading `### N. Name` with short tags only when they matter (`needs a decision`, an approach override, a workflow tier override like `· GA`), a 1 to 2 line intent, one `Done when:` line (acceptance criteria seeds, the WHAT), checkbox steps.
 
-Feature shape lifecycle: one entry command before design. On capture of a buildable spec, `/architect` ticks `Design it (spec)`, links the spec and adds `Build it: /develop <feature>` with 2 to 5 milestones rolled up from the spec's `## Build plan`. Atomic tasks stay there. Add only the tier's suggested closing boxes per the Legend in `scope-template.md`. Each box is a command or tracked milestone. Show status in table and heading, pointers once available.
+Ordinary features start with one entry command. On capture of a buildable spec, `/architect` ticks `Design it (spec)`, links the spec and adds `Build it: /develop <feature>` with 2 to 5 milestones rolled up from the spec's `## Build plan`. Atomic tasks stay there. Add only the tier's suggested closing boxes per the Legend in `scope-template.md`. Each box is a command or tracked milestone. Show status in table and heading, pointers once available.
 
-On replan, before reporting next steps for unfinished foundations, tick only confirmed entries and add the corresponding unchecked box if missing. Preserve existing boxes.
-- Linked, decided stack spec → `/develop stack & architecture`.
-- Audit choices recorded in root `AGENTS.md` → `/develop tooling`.
+Only two rows start with paired unchecked commands: stack decision → scaffold, audit → tooling installation. On replan preserve boxes, restore missing commands on unfinished pairs and tick only proven steps. A linked, confirmed stack spec or audit choices recorded in root `AGENTS.md` prove only the first step.
 
 One command, `/scope [what]`, never a subcommand. Infer the mode per Step 0.
 
@@ -55,8 +53,9 @@ Status lifecycle (`/scope` sets initial status; the pipeline advances it):
 - Only the engineer confirms `done`. Record skipped steps as skipped. `existing` predates the workflow and is untouched by `/develop` and `/sync`.
 - `replan` may set a feature dropped from scope to `dropped`, never deletes rows; `dropped` keeps history, excluded from active counts and work; `/develop` and `/sync` skip it.
 
-Workflow tier (one rigor dial per feature, `Prototype` · `Alpha` · `Beta` · `GA`): how much process a feature warrants. ONE project default (recommended once, plan Step 5b, recorded on the scope header `**Workflow:**` line) and a per feature override (a tag beside the heading, e.g. `· GA`, only when a feature differs from the default; no tag = inherit). What the tier drives:
-- **Design time**: Higher tiers more often need a spec. At any tier, unresolved architectural decisions need one. Routine implementation may not. Offer a cross-check at every tier, strongly recommending another model at `Beta` and `GA`. The engineer decides.
+Workflow tier: recommend one project default at planning (`**Workflow:**` header). Features inherit unless overridden by a heading tag (e.g. `· GA`). Tag only differences.
+- **Needs spec (invent test)**: would building this require an unresolved architectural or behavioral decision? Yes or unsure → `Needs spec: yes`, recommend `/architect`. Check provider/library choices, data models, shared patterns, design systems, pages or screens without specs and behavior like search, filtering or recommendations. Routine implementation fully covered by an existing spec, `design.md` or convention → no. At `Beta` and `GA`, scrutinize risk, security, contracts and failure cases more closely. Tier alone never requires a spec.
+- Offer a cross-check at every tier, strongly recommending another model at `Beta` and `GA`. The engineer decides.
 - **After `/develop`** (the verification tail): `Prototype` = nothing (rely on `/develop`'s own build time self check); `Alpha` = `/check verify`; `Beta` = `/check verify` + `/test`; `GA` = adds a fresh model `/check review` + `/document`.
 - **Suggested completion points**: `Prototype` → `/develop` after build and self-check, `Alpha` → `/check verify` on pass, `Beta`/`GA` → `/test` on pass. Only set `done` on confirmation. An `Assumed` spec remains flagged at every tier.
 
@@ -85,7 +84,7 @@ Infer mode (new `_root` counts as existing):
 
 - Scope exists + no argument (or running again, described as "reconcile / what's next") → replan behavior (`modes/replan.md`).
 - Scope exists + argument names a single feature → add behavior (`modes/add.md`).
-- No scope yet + a product sized idea, or scoping the next slice (including brownfield) → plan behavior (`modes/plan.md`), below.
+- New product idea without a scope, or a request to plan the next slice with or without an existing scope → plan (`modes/plan.md`).
 
 Ambiguous (a new slice vs a single feature): infer the most likely reading from scope, say which behavior you chose in the report; truly unclear → one line clarifying question.
 
