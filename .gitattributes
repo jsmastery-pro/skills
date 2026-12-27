@@ -1,0 +1,3 @@
+# Instruction files and scripts use LF everywhere, so checks and byte budgets match on every OS.
+*.md text eol=lf
+*.mjs text eol=lf

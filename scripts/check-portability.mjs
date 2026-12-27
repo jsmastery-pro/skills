@@ -37,9 +37,13 @@
 // follow the same style rules as everything else.
 
 import { readFileSync, readdirSync, statSync, existsSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, relative, sep } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
-const SKILLS_DIR = new URL('../skills/', import.meta.url).pathname;
+// Native path: a URL pathname keeps `%20` and gains a leading slash on Windows.
+const SKILLS_DIR = fileURLToPath(new URL('../skills', import.meta.url));
+// Read with LF endings, so rules and byte budgets match on every OS and checkout.
+const readText = (path) => readFileSync(path, 'utf8').replaceAll('\r\n', '\n');
 const violations = [];
 const warnings = []; // over WARN_AT but still under budget — visible, not fatal
 const sizes = []; // { rel, words, bytes } per .md file, for the word-count report
@@ -174,8 +178,8 @@ function frontmatter(text) {
 }
 
 function check(path) {
-  const rel = path.slice(SKILLS_DIR.length);
-  const text = readFileSync(path, 'utf8');
+  const rel = relative(SKILLS_DIR, path).split(sep).join('/'); // always `/`, the rules match on it
+  const text = readText(path);
   const isSkillMd = rel.endsWith('/SKILL.md');
 
   // Word-count report data (rule 5 companion): track every .md so a size
@@ -261,20 +265,20 @@ function check(path) {
   });
 }
 
-walk(SKILLS_DIR.replace(/\/$/, ''));
+walk(SKILLS_DIR);
 
 // Rule 5b — aggregate hot-path budgets. These model the largest combination
 // a normal run should need after router files load their selected references.
 for (const group of HOT_PATH_BUDGETS) {
   let bytes = 0;
   for (const rel of group.required) {
-    bytes += Buffer.byteLength(readFileSync(join(SKILLS_DIR, rel), 'utf8'), 'utf8');
+    bytes += Buffer.byteLength(readText(join(SKILLS_DIR, rel)), 'utf8');
   }
   if (group.oneOf) {
     let largest = 0;
     let largestRel = '';
     for (const rel of group.oneOf) {
-      const size = Buffer.byteLength(readFileSync(join(SKILLS_DIR, rel), 'utf8'), 'utf8');
+      const size = Buffer.byteLength(readText(join(SKILLS_DIR, rel)), 'utf8');
       if (size > largest) {
         largest = size;
         largestRel = rel;
@@ -300,7 +304,7 @@ for (const group of HOT_PATH_BUDGETS) {
 const CONTRACT_BLOCK = /<!-- ([A-Z-]+):START[^>]*-->([\s\S]*?)<!-- \1:END -->/g;
 const contracts = new Map(); // name -> [{ rel, body }]
 for (const s of sizes) {
-  const text = readFileSync(join(SKILLS_DIR, s.rel), 'utf8');
+  const text = readText(join(SKILLS_DIR, s.rel));
   for (const [, name, body] of text.matchAll(CONTRACT_BLOCK)) {
     if (!contracts.has(name)) contracts.set(name, []);
     contracts.get(name).push({ rel: s.rel, body: body.trim() });
@@ -329,7 +333,7 @@ for (const entry of readdirSync(SKILLS_DIR)) {
   if (!existsSync(adapter)) {
     violations.push(`${entry}: missing agents/openai.yaml (OpenAI Codex adapter)`);
   } else {
-    const y = readFileSync(adapter, 'utf8');
+    const y = readText(adapter);
     for (const field of ['interface:', 'display_name:', 'short_description:', 'default_prompt:']) {
       if (!y.includes(field)) violations.push(`${entry}/agents/openai.yaml: missing \`${field.replace(':', '')}\` field`);
     }
