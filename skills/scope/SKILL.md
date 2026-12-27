@@ -16,7 +16,11 @@ Turns an idea into an ordered, coarse, living plan and keeps it honest as the pr
 
 Scope shape, coarse and small: a slim At a glance table (`# · Feature · Phase · Status`) + feature sections grouped by phase (see `scope-template.md`). Each section: heading `### N. Name` with short tags only when they matter (`needs a decision`, an approach override, a workflow tier override like `· GA`), a 1 to 2 line intent, one `Done when:` line (acceptance criteria seeds, the WHAT), checkbox steps.
 
-Feature shape lifecycle: one entry command before design. On spec capture, `/architect` ticks `Design it (spec)`, links the spec and adds `Build it: /develop <feature>` with 2 to 5 milestones rolled up from the spec's `## Build plan`. Atomic tasks stay there. Add only the tier's suggested closing boxes per the Legend in `scope-template.md`. Each box is a command or tracked milestone. Show status in table and heading, pointers once available.
+Feature shape lifecycle: one entry command before design. On capture of a buildable spec, `/architect` ticks `Design it (spec)`, links the spec and adds `Build it: /develop <feature>` with 2 to 5 milestones rolled up from the spec's `## Build plan`. Atomic tasks stay there. Add only the tier's suggested closing boxes per the Legend in `scope-template.md`. Each box is a command or tracked milestone. Show status in table and heading, pointers once available.
+
+On replan, before reporting next steps for unfinished foundations, tick only confirmed entries and add the corresponding unchecked box if missing. Preserve existing boxes.
+- Linked, decided stack spec → `/develop stack & architecture`.
+- Audit choices recorded in root `AGENTS.md` → `/develop tooling`.
 
 One command, `/scope [what]`, never a subcommand. Infer the mode per Step 0.
 
@@ -74,7 +78,7 @@ Any Agent Skills client on macOS, Linux, Windows. Detection snippets are POSIX r
 
 Check for a scope under the active artifact base. Resolve ownership before writing:
 
-- If `docs/scope/index.md` maps products or legacy workspaces, select by name, clear feature ownership or active paths. If ambiguous, offer a panel with a reasoned recommendation. Edit only the target and its epic index if split. Refresh its link and rollup in the parent index when present.
+- If `docs/scope/index.md` maps products or legacy workspaces, honor explicit selection. Otherwise use clear feature ownership, then active paths. If inferred signals conflict or remain unclear, ask before writing via a panel with a reasoned recommendation. Edit only the target and its epic index if split. Refresh its link and rollup in the parent index when present.
 - Route repo-wide work to `_root` only when implemented and maintained once across independent products. If selected but missing, create `_root/scope.md` from `scope-template.md` and register it in the top index. Use explicit repository-wide workflow and approach defaults (e.g. root `AGENTS.md`), otherwise recommend and confirm each. Never silently copy one product's defaults.
 
 Infer mode (new `_root` counts as existing):

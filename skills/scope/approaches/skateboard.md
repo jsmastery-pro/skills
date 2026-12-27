@@ -1,6 +1,16 @@
 # Skateboard: smallest usable product engineer
 
-Validate demand quickly. Unlike Tracer Bullet, keep teams and memberships only if essential for day one. After foundations, ship the smallest production product a real person would choose to use from start to finish. Connecting layers alone proves too little. Keep everything essential to that use real. Defer even structural elements (teams, roles, tenancy) when users can get value without them. Each release adds what makes the same product more useful next and must remain shippable.
+## How to think
+
+Validate demand quickly. After foundations, ship the smallest complete product a real user would choose to use from start to finish. Every release must deliver real value, meet production standards and remain shippable.
+
+## How to slice
+
+- Identify the smallest meaningful user outcome. Keep everything required to achieve it real.
+- Identify what can be removed while users still get that outcome and all constraints hold. Defer even structural complexity such as teams, roles or tenancy when unnecessary.
+- Choose each later release by what makes the same product more useful next.
+
+Evaluate each release by who benefits today and what they can now do. Connecting layers alone proves too little.
 
 ## Worked example: async standup app
 
