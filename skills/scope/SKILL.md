@@ -18,10 +18,11 @@ Scope shape, coarse and small: a slim At a glance table (`# · Feature · Phase 
 
 Feature shape lifecycle: one entry command before design. On spec capture, `/architect` ticks `Design it (spec)`, links the spec and adds `Build it: /develop <feature>` with 2 to 5 milestones rolled up from the spec's `## Build plan`. Atomic tasks stay there. Add only the tier's suggested closing boxes per the Legend in `scope-template.md`. Each box is a command or tracked milestone. Show status in table and heading, pointers once available.
 
-One command, inferred intent (`/scope [what]`, never a subcommand):
-- **plan** (default): no scope yet + a product sized idea, or asking for the next slice. Full pass: ask → decompose into coarse feature sections → order + phase → write.
-- **replan**: scope exists + no argument. Opens with a short where things stand readout (git branch and ahead/behind the remote, feature counts by status, and each in-progress feature's resume point) so a bare `/scope` doubles as the "where was I, what is safe to pick up" orientation, then reconciles what shipped, surfaces plan vs reality drift (code or specs with no scope row), enrolls needs surfaced during the build, reorders, and queues the next slice. The normal living rhythm, not rare: run bare `/scope` again.
-- **add**: scope exists + argument names a single feature. Enroll one coarse row (intent + order + tier + Needs spec) without planning again: `/scope <a feature>`.
+One command, `/scope [what]`, never a subcommand. Infer the mode per Step 0.
+
+- **plan**: ask, decompose, sequence, phase and write.
+- **replan**: bare `/scope` on an existing scope. Open with branch and remote ahead/behind, counts by status and the resume point for each `in-progress` feature. Reconcile shipped work, flag code or specs missing rows, enroll follow-ups, reorder and queue the next slice. Repeat after shipping.
+- **add**: enroll one feature (intent, order, tier, Needs spec) without replanning.
 
 ## Asks vs acts
 
@@ -44,14 +45,14 @@ File shape within the selected scope directory:
 - Keep every file coarse and small; a long epic file needs finer features and tighter intent, not a build task dump.
 
 Status lifecycle (`/scope` sets initial status; the pipeline advances it):
-- New features start `planned`. Brownfield: also enroll features that are already there as `existing` (complete) or `in-progress` (partial), the only other statuses `/scope` writes.
+- New features start `planned`. On brownfield enrollment use `existing` for complete features and `in-progress` for partial ones.
 - `/architect` at spec capture or `/develop` at build start advances the feature to `in-progress`. `/sync` reconciles against the diff. If the engineer builds before deciding, `/develop` records an `Assumed` spec. Keep the `assumed decision (spec NNNN)` note until `/architect` ratifies it.
 - Report decision debt (count, features, `/architect <feature>`) until resolved: work on an `Assumed` spec or `in-progress`/`done` rows still tagged `needs a decision` with no governing spec. Flag conflicting metadata separately. Debt never blocks `done`.
 - Only the engineer confirms `done`. Record skipped steps as skipped. `existing` predates the workflow and is untouched by `/develop` and `/sync`.
 - `replan` may set a feature dropped from scope to `dropped`, never deletes rows; `dropped` keeps history, excluded from active counts and work; `/develop` and `/sync` skip it.
 
 Workflow tier (one rigor dial per feature, `Prototype` · `Alpha` · `Beta` · `GA`): how much process a feature warrants. ONE project default (recommended once, plan Step 5b, recorded on the scope header `**Workflow:**` line) and a per feature override (a tag beside the heading, e.g. `· GA`, only when a feature differs from the default; no tag = inherit). What the tier drives:
-- **Design time**: higher tiers more often need a spec. Offer a cross-check at every tier. Strongly recommend another model at `Beta` and `GA`. The engineer decides.
+- **Design time**: Higher tiers more often need a spec. At any tier, unresolved architectural decisions need one. Routine implementation may not. Offer a cross-check at every tier, strongly recommending another model at `Beta` and `GA`. The engineer decides.
 - **After `/develop`** (the verification tail): `Prototype` = nothing (rely on `/develop`'s own build time self check); `Alpha` = `/check verify`; `Beta` = `/check verify` + `/test`; `GA` = adds a fresh model `/check review` + `/document`.
 - **Suggested completion points**: `Prototype` → `/develop` after build and self-check, `Alpha` → `/check verify` on pass, `Beta`/`GA` → `/test` on pass. Only set `done` on confirmation. An `Assumed` spec remains flagged at every tier.
 
@@ -71,7 +72,13 @@ Any Agent Skills client on macOS, Linux, Windows. Detection snippets are POSIX r
 
 ### Step 0: Infer intent & idea check
 
-No subcommand. First check for an existing scope under the active artifact base. For every mode, resolve the target before writing. If `docs/scope/index.md` maps several products or legacy workspaces, select by name, clear feature ownership or active paths (repo-wide → `_root`). Ambiguous → show a panel of scopes, recommending one with a one-line reason. Edit only that scope, including its epic index if split. Refresh its link and rollup in the parent product index when present. `_root` is only for work implemented and maintained once across independent products. Selected but missing → create `_root/scope.md` from `scope-template.md` and register its line in the top level index. Use explicit repository-wide workflow and build approach defaults (e.g. root `AGENTS.md`), else recommend and confirm each; never copy one product's silently. Then infer (a new `_root` counts as an existing scope):
+Check for a scope under the active artifact base. Resolve ownership before writing:
+
+- If `docs/scope/index.md` maps products or legacy workspaces, select by name, clear feature ownership or active paths. If ambiguous, offer a panel with a reasoned recommendation. Edit only the target and its epic index if split. Refresh its link and rollup in the parent index when present.
+- Route repo-wide work to `_root` only when implemented and maintained once across independent products. If selected but missing, create `_root/scope.md` from `scope-template.md` and register it in the top index. Use explicit repository-wide workflow and approach defaults (e.g. root `AGENTS.md`), otherwise recommend and confirm each. Never silently copy one product's defaults.
+
+Infer mode (new `_root` counts as existing):
+
 - Scope exists + no argument (or running again, described as "reconcile / what's next") → replan behavior (`modes/replan.md`).
 - Scope exists + argument names a single feature → add behavior (`modes/add.md`).
 - No scope yet + a product sized idea, or scoping the next slice (including brownfield) → plan behavior (`modes/plan.md`), below.

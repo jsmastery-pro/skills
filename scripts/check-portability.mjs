@@ -71,6 +71,11 @@ const SUPPORT_MD_OVERRIDES = {
   'architect/internal/design-conversation.md': 29 * 1024, // main-thread design walk; tool discovery split to internal/tool-discovery.md; split by stage if it grows further
 };
 const DESCRIPTION_CHAR_CAP = 400;
+// Keep missing built-in approaches detectable and charge new ones automatically.
+const scopeApproaches = new Set([
+  'facade.md', 'journey.md', 'skateboard.md', 'tracer-bullet.md',
+  ...readdirSync(join(SKILLS_DIR, 'scope/approaches')).filter(name => name.endsWith('.md')),
+]);
 const HOT_PATH_BUDGETS = [
   {
     name: 'architect main full-design path',
@@ -89,12 +94,15 @@ const HOT_PATH_BUDGETS = [
     ],
   },
   {
-    // Plan reads the router + one repo-shape variant + one chosen build-approach
-    // persona (all four personas are ~2.7KB, so facade.md stands in for the set).
+    // A mixed monorepo can read all three routes. Feature overrides can
+    // select every approach in one plan. Count each distinct file once.
     name: 'scope plan path',
     budget: 48 * 1024,
-    required: ['scope/SKILL.md', 'scope/modes/plan.md', 'scope/scope-template.md', 'scope/approaches/facade.md'],
-    oneOf: ['scope/modes/plan-greenfield.md', 'scope/modes/plan-brownfield.md', 'scope/modes/plan-monorepo.md'],
+    required: [
+      'scope/SKILL.md', 'scope/modes/plan.md', 'scope/scope-template.md',
+      'scope/modes/plan-greenfield.md', 'scope/modes/plan-brownfield.md', 'scope/modes/plan-monorepo.md',
+      ...Array.from(scopeApproaches, name => 'scope/approaches/' + name),
+    ],
   },
   {
     name: 'scope replan/add path',
