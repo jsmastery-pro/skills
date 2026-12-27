@@ -158,6 +158,8 @@ You are the **universal sub task reconciler**: `/develop` ticks its own sub task
 
 > Step 1's source file filtering (dropping `*.test.*`, `docs/**`) governs what you sync AGENTS.md from; it does not limit reconciliation. Here you may and should inspect test files, AGENTS.md, and config to judge completion.
 
+**Execution evidence** (builds, applied migrations, live schema, runtime, tests) is the note `/develop`, `/check` or `/test` left at the end of the box, or the `verify.md` beside the spec. It is valid while the code that box covers has not changed since the commit that recorded it (ignore whitespace and line endings); a note still uncommitted with its code counts as current. Read it, never recreate it: do not run migrations or anything that changes state. Missing or stale, or contradicted by the repo → keep earlier ticks, leave the rest unticked, and for work that is built (not boxes nobody started) report `unverified: <feature>, <box>: <what is unproven>` under `SCOPE_RECONCILED`.
+
 Evidence per sub task type (tick `[ ]` → `[x]` when the evidence is clearly present):
 - **UI / data model / backend / integration** → confirm the required behavior in the implementation across all involved paths (components/pages, endpoints, services, mocks replaced by real queries). For schema changes require evidence of migration and live schema confirmation.
 - **Build it (+ milestones)** → confirm all tasks of each milestone and its required build checks. Tick Build only when all milestones are complete.
@@ -194,7 +196,7 @@ ORPHANS_CLEANED:
 - <path>, <removed orphaned doc / fixed broken pointer after deletion>
 
 SCOPE_RECONCILED:
-- <feature>, <sub-tasks ticked / status advanced to match the diff; or "unmapped: <area>">
+- <feature>, <sub-tasks ticked / status advanced to match the diff; or "unmapped: <area>" or "unverified: <feature>, <box>: <what is unproven>">
 
 SPEC_STATUS_RECONCILED:
 - <docs/specs/file>, <Status line: Proposed→In Progress→Accepted to match the feature's scope status>

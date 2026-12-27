@@ -40,7 +40,7 @@ Every choice is an options panel, never a neutral menu: 2 to 4 concrete options 
 File shape within the selected scope directory:
 - Small: `scope.md` (At a glance table, phase groups, legend).
 - Large: `index.md` (header, table across epics, linked rollup per epic) + semantic `<epic>.md` files.
-- Promote on demand (roughly a dozen plus features across distinct areas): rename `scope.md` to `index.md` in place. Preserve the header, IDs, links and separate product index. Move sections into semantic epic files per `scope-template.md`. Never number filenames.
+- Start every new scope as one `scope.md`, whatever its feature count, unless the engineer asks for a split. On a later run, recommend splitting (their call) when it is hard to navigate and has distinct feature areas (roughly a dozen plus features). Keep an existing epic layout. Split per `scope-template.md`.
 - Keep every file coarse and small; a long epic file needs finer features and tighter intent, not a build task dump.
 
 Status lifecycle (`/scope` sets initial status; the pipeline advances it):
@@ -71,10 +71,10 @@ Any Agent Skills client on macOS, Linux, Windows. Detection snippets are POSIX r
 
 ### Step 0: Infer intent & idea check
 
-No subcommand. First check for an existing scope under the active artifact base. For every mode, resolve the target before writing. If `docs/scope/index.md` maps several products or legacy workspaces, select by name, clear feature ownership or active paths (repo-wide → `_root`). Ambiguous → show a panel of scopes, recommending one with a one-line reason. Edit only that scope, including its epic index if split. Refresh its link and rollup in the parent product index when present. Then infer:
+No subcommand. First check for an existing scope under the active artifact base. For every mode, resolve the target before writing. If `docs/scope/index.md` maps several products or legacy workspaces, select by name, clear feature ownership or active paths (repo-wide → `_root`). Ambiguous → show a panel of scopes, recommending one with a one-line reason. Edit only that scope, including its epic index if split. Refresh its link and rollup in the parent product index when present. `_root` is only for work implemented and maintained once across independent products. Selected but missing → create `_root/scope.md` from `scope-template.md` and register its line in the top level index. Use explicit repository-wide workflow and build approach defaults (e.g. root `AGENTS.md`), else recommend and confirm each; never copy one product's silently. Then infer (a new `_root` counts as an existing scope):
 - Scope exists + no argument (or running again, described as "reconcile / what's next") → replan behavior (`modes/replan.md`).
 - Scope exists + argument names a single feature → add behavior (`modes/add.md`).
-- No scope yet + a product sized idea, or scoping the next slice (including brownfield) → plan behavior, below.
+- No scope yet + a product sized idea, or scoping the next slice (including brownfield) → plan behavior (`modes/plan.md`), below.
 
 Ambiguous (a new slice vs a single feature): infer the most likely reading from scope, say which behavior you chose in the report; truly unclear → one line clarifying question.
 
@@ -86,10 +86,4 @@ Wait for the answer; use it as the product idea.
 
 ### Step 1: Load the inferred behavior
 
-After Step 0 infers the behavior, read exactly one mode file and follow it:
-
-- `modes/plan.md` for plan behavior (new scope, product sized idea, or next slice planning).
-- `modes/replan.md` for replan behavior (scope exists and no argument).
-- `modes/add.md` for add behavior (scope exists and the argument names one feature).
-
-Do not read the other mode files unless the inferred behavior changes. All common rules above still apply, and `scope-template.md` remains the format reference for any write/report.
+After Step 0 infers the behavior, read exactly that one mode file and follow it. Do not read the other mode files unless the inferred behavior changes. All common rules above still apply, and `scope-template.md` remains the format reference for any write/report.

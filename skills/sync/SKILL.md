@@ -133,6 +133,7 @@ Lead with what it reconciled in one line; then list only what needs the engineer
 Heads up (need you):
 - Stale spec → /architect: `<file>` (<why, or a status mismatch /sync couldn't safely resolve>)
 - Assumed, not ratified → /architect: `<file>` (<feature>; owes ratification, doesn't block `done`)
+- Unverified → <command that proves it>: `<feature>`, <box> (<what is unproven, or changed since its evidence>)
 - Context gap → /audit: `<area>` (established area /sync can't document from the diff alone)
 - Conflict, decide manually: `<path>` (<curated content that would need rewriting>)
 ```

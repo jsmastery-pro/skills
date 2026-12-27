@@ -113,25 +113,27 @@ Out of scope for the current build pass, kept so the plan stays honest.
 - **Workflow tier tag** beside a heading (e.g. `· GA`, `· Prototype`) sets that one feature's rigor above or below the project default; no tag inherits the default. It decides the feature's check boxes and each skill's next suggestion.
 - **Workflow** (header line) is the project default, what runs after `/develop`: **Prototype** = nothing (trust develop's own build time self check); **Alpha** = `/check verify`; **Beta** = `/check verify` then `/test`; **GA** = adds a fresh model `/check review` then `/document`. A feature built on an unratified decision (an `Assumed` spec) stays flagged, but that never blocks `done`.
 - **Pointer line** (`spec <n> · code in <path>`): the spec link added by `/architect`, the code path by `/develop`. A feature spanning workspaces lists each path: `spec 0007 · code in web/app/booking/, api/Clinic.Api/Booking/`.
+- **Evidence note** (end of a box): when, what ran, the result and anything unproven, e.g. `(2026-01-15: npm run build and dotnet build pass; migration not applied)`. It goes stale when that code changes later.
 ```
 
 ## Brownfield enrollment
 
-Already built features are enrolled **for context**, above the planned ones, with status `existing` (complete, no task list) or `in-progress` (partial, finish via `/develop`), each with a code pointer. They also appear in the At a glance table.
+Already built features are enrolled **for context**, above the planned ones, with status `existing` (complete, no task list) or `in-progress` (partial, finish via `/develop`), each with a code pointer. They also appear in the At a glance table. An `in-progress` feature keeps the boxes it already has, else gets one unticked entry box for what remains: `/architect` when a decision is open (tag it `needs a decision`), otherwise `/develop`, or `/check verify` when only proof is missing. Never add ticked boxes for earlier work or copy a build plan.
 
 ```markdown
 ### A. Auth · existing
 Pre-workflow auth: sign in, sessions, reset. code in `src/auth/`
 
 ### B. Product catalog · in-progress
-Partial catalog; finish the remaining pieces via /develop. code in `src/catalog/`
+Partial catalog; finish the remaining pieces (filters, empty state) via /develop. code in `src/catalog/`
+- [ ] Build it: `/develop product catalog`
 ```
 
 `existing` is not `done`: it predates the workflow, so `/develop` and `/sync` leave it alone.
 
 ## Large product: epic split
 
-Split only when `scope.md` outgrows a comfortable scan (roughly a dozen or more features across distinct areas). Rename it to `index.md` in the resolved scope directory. Keep the header (constraints, build approach, workflow), At a glance table and feature IDs. Move sections into semantic, unnumbered `<epic>.md` files, add a linked status rollup per epic and update affected links. In a separate repository-level product index, update only this product’s link and rollup.
+When to split: `SKILL.md` File shape. Rename `scope.md` to `index.md` in the resolved scope directory. Keep the header (constraints, build approach, workflow), At a glance table and feature IDs. Move sections into semantic, unnumbered `<epic>.md` files, add a linked status rollup per epic and update affected links. In a separate repository-level product index, update only this product’s link and rollup.
 
 ## Completion report block
 

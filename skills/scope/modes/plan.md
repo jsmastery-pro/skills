@@ -23,6 +23,8 @@ Cover at least these dimension groups (a checklist of what to reach, not an orde
 - **Capabilities**: the cross cutting capabilities the product plausibly needs, by type (e.g. authentication, authorization (roles, permissions), multi tenant orgs, payments/billing, email/notifications, file/media upload, search, realtime, admin panel, public API, background jobs and schedules, messaging and events, third party integrations and webhooks, audit trail, reporting and exports, import or migration from a legacy system), as a multi select. Confirm in scope this slice vs deferred; each selected becomes one or more features. Name capabilities, never the implementing tool.
 - **Cross cutting & go to market** (routinely forgotten, in the plan from day one): SEO (public/marketing pages, metadata, sitemap, structured data, social cards, SSR/SSG needs; skip for purely internal/auth walled apps); performance (Core Web Vitals targets, caching, expected load); analytics & tracking (product analytics, error monitoring, conversion events); accessibility (WCAG target); internationalization (languages/locales, RTL); legal/compliance (cookie consent, privacy/terms, GDPR/CCPA, age gating). Backend where relevant: load, latency, availability, observability (logs, tracing, health checks), API compatibility/versioning, rate limits, idempotency, retries, retention, backups and recovery objectives. Capture outcomes and known targets in acceptance criteria unless independently deliverable. `/architect` selects mechanisms. No UI → skip UI-only items.
 
+**Coverage check before Step 3:** walk every item in the groups above. Each is asked, inferred (say from what) or not relevant here (e.g. SEO with no UI). Ask whatever is left. Report anything still open under Heads up, never written into the scope as if decided.
+
 Each "yes" becomes its own feature or folds into a relevant feature's acceptance criteria seeds (e.g. "SEO metadata present" on each public page; cookie consent its own feature).
 
 ### Step 3: Choose the build approach (decision panel)
@@ -82,8 +84,8 @@ Record the pick as the project default in the scope header `**Workflow:**` line 
 
 List the location again before writing (concurrent edits). Use the directory resolved in Steps 0 and 1. Preserve existing layouts. For new layouts use `docs/scope/` for one product, `<product>/` beneath it for independent products, `_root/` for shared work. Substitute `.workflow/` for `docs/` per Artifact ownership. Follow `scope-template.md`:
 
-- Small → `scope.md`: At a glance table (including enrolled features) + phase grouped sections + legend.
-- Large → `index.md` + `<epic>.md` in the same directory only when `scope.md` outgrows a comfortable scan.
+- New scope → one `scope.md`, whatever its feature count: At a glance table (including enrolled features) + phase grouped sections + legend.
+- `index.md` + `<epic>.md` in the same directory → keep an existing split, or split when the engineer asks. Recommend it only on a later run (`SKILL.md` File shape).
 - Run again (living update): edit in place, never a dated file: append new rows with the next free `#`, sharpen existing rows' intent/seeds, leave existing statuses untouched; set a now out of scope row to `dropped` (never delete). Brownfield: append enrolled `existing`/`in-progress` rows above the `planned` ones.
 
 Citations are gated by Step 6b: ask that panel first (or confirm the chosen level) before adding any `(basis: …)` or `## References` content, and honor its level.

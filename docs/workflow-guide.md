@@ -159,7 +159,7 @@ Throughout, one standard governs the interface, that every screen must leave as 
 
 The delivery style you chose back in stage 1 decides how these parts come together. Thin thread first means the screen binds to the real backend in the same pass. Look first means the screen stands up on fake data now and gets wired later.
 
-**When the build lands,** `develop` moves the feature's spec from `Proposed` to `In Progress`, ticks the parts of the plan that truly landed, and updates the scope. You decide when to mark it done. Skipped checks stay visible. Finally it writes concrete steps to check the feature by hand, derived from the acceptance criteria, and asks whether to save them to a small `verify.md` beside the spec or just show them to you.
+**When the build lands,** `develop` moves the feature's spec from `Proposed` to `In Progress`, ticks the parts of the plan that truly landed, and updates the scope. Each milestone box ends with a short note of what ran and what is still unproven, and `check` and `test` add the same note to their own boxes. That note is how `sync` tells finished work from code that only looks finished. You decide when to mark it done. Skipped checks stay visible. Finally it writes concrete steps to check the feature by hand, derived from the acceptance criteria, and asks whether to save them to a small `verify.md` beside the spec or just show them to you.
 
 #### Stage 6, prove it runs
 
