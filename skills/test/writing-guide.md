@@ -141,7 +141,7 @@ Follow TEST_DIR and FILE_PATTERN exactly, and match any existing test convention
 
 ## Running and iterating (only when RUN_AFTER = yes)
 
-Run from `PACKAGE_ROOT`. Keep your own context small, test output is verbose, so:
+Apply the database rules in `SKILL.md` before runs and retries. Never retry blocked commands without authorization. Run from `PACKAGE_ROOT`. Keep your own context small, test output is verbose, so:
 
 - **First run**: use the terse reporter for your tool (`--reporter=dot` for Vitest/Jest, `--reporter=line` for Playwright, `-q` for pytest, `-q` for `go test`). You want pass/fail counts and the failing names, not full passing output.
 - **On each retry, run only the file(s) that failed**, never the whole suite. E.g. `<RUN_COMMAND> path/to/failing.test.ts`. This keeps each iteration's output small and fast.
@@ -169,7 +169,8 @@ TESTS_WRITTEN:
 - <file path> (<class>): <N tests>, <one-line coverage summary> [extended existing | new]
 - <file path> (<class>): <N tests>, <summary>
 
-RUN_RESULT: <X passed, Y failed> via <RUN_COMMAND>
+RUN_RESULT: <X passed, Y failed via actual command, or blocked>
+BLOCKED: <commands, reasons and approvals needed, omit if none>
 
 BUGS_FOUND:
 - <file:line, the assertion that failed and what it reveals is broken in the code>   (omit the whole block if none)
@@ -185,6 +186,7 @@ TESTS_WRITTEN:
 - <file path> (<class>): <N tests>, <one-line coverage summary> [extended existing | new]
 
 MANUAL_INSTRUCTIONS:
+- prerequisites: <outstanding database approvals, omit if none>
 - setup: <e.g. install command if INSTALL_STATE=deferred, else "none">
 - run_all: <RUN_COMMAND>
 - run_focused: <command to run a single file>

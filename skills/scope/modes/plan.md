@@ -73,7 +73,7 @@ Recommend the default from product risk, intended use and feature risks. Tiers a
 - **question**: "How much workflow do you want by default for this project? Each level sets the stages a feature normally runs after `/develop`; a risky feature can still be bumped up, and `/architect` still applies whenever a decision is owed."
 - **header**: "Workflow"
 - **options**: show each tier's stages after `/develop`, suggested `done` point (`SKILL.md` Workflow tier) and fit. Recommend exactly one with a one-line rationale. The engineer decides.
-  - `Prototype`: throwaway prototypes, experiments, personal one offs; `/develop` closes it `done` itself.
+  - `Prototype`: throwaway prototypes, experiments, personal one offs; `/develop` suggests `done` after self-check. Only the engineer confirms.
   - `Alpha`: low risk products and internal tools you still want proven.
   - `Beta`: most real products, internal services with consumers.
   - `GA`: high risk, payments, money movement, auth, PII, compliance, regulated, or team codebases; most features need a spec.

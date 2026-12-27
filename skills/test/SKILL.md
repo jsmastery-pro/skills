@@ -22,7 +22,7 @@ Does not write application code. Does not update `AGENTS.md`/`CLAUDE.md` context
 
 - Acts without asking when `test-preferences.json` exists, the tool is installed, and uncommitted source files exist: straight to writing.
 - Always asks one thing every run, even with prefs: run the suite after writing, or hand back manual instructions (Step 7.5). Per run choice, never saved.
-- Otherwise asks only when: no `test-preferences.json` (framework; E2E addon only if pages/flows changed); a chosen tool is not installed (confirm first); no uncommitted changes (Step 3); >15 files (Step 1b).
+- Otherwise asks only when: no `test-preferences.json` (framework; E2E addon only if pages/flows changed); a chosen tool is not installed (confirm first); no uncommitted changes (Step 3); >15 files (Step 1b); database approval below.
 - No scope question. The git working tree defines the scope.
 
 ## Artifact ownership
@@ -42,6 +42,13 @@ Any Agent Skills client on macOS, Linux, or Windows:
 In the Ask blocks below, each option is `"label": "description"`; render them through your agent's picker (`AskUserQuestion` on Claude Code) or as plain text.
 
 ## Execution
+
+### Database approval throughout
+
+Permission to run tests does not authorize database changes. Before any potentially writing command, inspect scripts, runner settings and hooks per workspace. Resolve actual targets and operations, including install hooks, startup migrations, seeds, fixtures, API calls, resets, teardown and retries. Pass these rules and exact approvals to delegates.
+- Config, environment and secrets identify targets only. For disposable test or personal development databases, accept engineer or `AGENTS.md` approval covering that target and operation. Shared, staging or production requires specific engineer approval this session.
+- Skip approval questions for safe tests and already authorized writes. Otherwise, including unclear targets or ownership, ask before execution. Without a clear answer do not write. Identify host, database and operation without secrets, recommend a disposable target.
+- Without approval, block affected commands, including gates. Keep writing tests. If running was requested, run only independently safe subsets after checking their hooks. For manual runs list outstanding approvals before commands. These rules override run and retry instructions.
 
 ### Pre-flight (main thread)
 
@@ -92,7 +99,7 @@ Monorepo resolution: find each scoped file's nearest enclosing `package.json` (w
 
 Read `test-preferences.json` at the project root (file tool; "not found" = no prefs). Branch on whether it names a `tool`, not on whether the file exists:
 - **`tool` is set** (the common write path): load `tool`, `additionalTools`, `e2eTool`, `testDir`, `filePattern`, `packageManager`; skip to Step 5.
-- **`tool` is `null` and `gate` is set** (`GATE_ONLY`): this project gates without a test runner, by an earlier deliberate choice. Do not write a suite, do not install a runner, do not ask again, and do not read `modes/setup.md`. Run the project's typecheck/lint gate, then stop and report: "This project gates on `<gate>`, not a test suite. Ran the typecheck gate; use `/check verify` to confirm behavior."
+- **`tool` is `null` and `gate` is set** (`GATE_ONLY`): this project gates without a test runner, by an earlier deliberate choice. Do not write a suite, do not install a runner, do not ask again, and do not read `modes/setup.md`. If blocked, report why and stop. Otherwise run the project's typecheck/lint gate, then stop and report: "This project gates on `<gate>`, not a test suite. Ran the typecheck gate; use `/check verify` to confirm behavior."
 - **No file** (`NO_PREFS`, first run): read `modes/setup.md` and do its Step 4 (stack detection and framework questions), then return here for Step 5 (installation check), then do its Step 6 (save preferences), then continue at Step 7. Do not read `modes/setup.md` on a write run.
 - **Malformed** (a file with neither `tool` nor `gate`, or unparseable JSON): say so, then treat it as `NO_PREFS` and run setup again, which overwrites it.
 
@@ -184,19 +191,19 @@ Monorepo (multiple package roots from Step 1b): write each root's suite in turn,
 
 If the write failed or produced no report: say so and do it again; never report a passing or failing suite you didn't actually produce. Otherwise relay the format matching `RUN_AFTER`.
 
-Update the scope: if this feature is on the scope (`docs/scope/`) and the suite passes, tick its `Test it` box, end it with one evidence note (date, command, the result, e.g. `(2026-01-15: npm test, 24 passed)`, replacing the old one), then **offer `done`, don't gate it**: "Tests are in and passing, mark it `done`?" On the engineer's go, set the status `done` (At a glance table and heading) and advance only `In Progress` specs to `Accepted`. Preserve all other spec statuses. An `Assumed` spec does not block `done`; flag it ("owes ratification, `/architect` when you can") and let them decide. If tests fail or coverage is partial, leave `Test it` unticked and report. **Confirm the update as a closing gate** (don't skip it): report exactly what you ticked in each file, e.g. "Scope: ticked `Test it`, status → `done`. Spec: status → `Accepted`." No matching scope row → say so, don't finish silently. On `done`, advise `/clear` before the next feature: the scope and spec hold everything, a fresh session keeps the next build cheap. **Git:** if the nearest `AGENTS.md` `## Git` says `integration: on` and `commit` is not `manual`, offer to commit the suite with a one line subject (`test(<scope>): …`) plus the `Co-Authored-By` trailer; never push. (Effective tier = the feature's own tier tag if set, else the project `**Workflow:**` default. `/test` is the closer at `Beta`/`GA`; `Prototype` closes at `/develop`, `Alpha` at `/check verify`, so on those tiers this feature is already `done` or does not use `/test`. Honor an override tag; never default to a fixed chain.)
+Update the scope: if this feature is on the scope (`docs/scope/`) and the full required suite passes with no blocked or uncovered areas, tick its `Test it` box, end it with one evidence note (date, command, the result, e.g. `(2026-01-15: npm test, 24 passed)`, replacing the old one), then **offer `done`, don't gate it**: "Tests are in and passing, mark it `done`?" On the engineer's go, set the status `done` (At a glance table and heading) and advance only `In Progress` specs to `Accepted`. Preserve all other spec statuses. An `Assumed` spec does not block `done`; flag it ("owes ratification, `/architect` when you can") and let them decide. If tests fail, execution is blocked or coverage is partial, leave `Test it` unticked and report. **Confirm the update as a closing gate** (don't skip it): report exactly what you ticked in each file, e.g. "Scope: ticked `Test it`, status → `done`. Spec: status → `Accepted`." No matching scope row → say so, don't finish silently. On `done`, advise `/clear` before the next feature: the scope and spec hold everything, a fresh session keeps the next build cheap. **Git:** if the nearest `AGENTS.md` `## Git` says `integration: on` and `commit` is not `manual`, offer to commit the suite with a one line subject (`test(<scope>): …`) plus the `Co-Authored-By` trailer; never push. (Effective tier = the feature's own tier tag if set, else the project `**Workflow:**` default. `/test` is the closer at `Beta`/`GA`; `Prototype` closes at `/develop`, `Alpha` at `/check verify`, so on those tiers this feature is already `done` or does not use `/test`. Honor an override tag; never default to a fixed chain.)
 
 Lead with the result; the per file list and AC traceability are in the test files (per `docs/conventions.md`). Template:
 
 ```
-## /test <feature> Â· <all N passed | all N passed, coverage partial | Y failed | not run>
+## /test <feature> Â· <all N passed | all N passed, coverage partial | Y failed | blocked | not run>
 
-**Wrote <N> tests across <M> files (happy path / edges / errors / a11y). <X passed, Y failed via `<RUN_COMMAND>` | not run>.**
-Next (this feature's next unticked box in the scope): all pass → `/check review` if a `Review it` box remains, else `/sync` or the next feature · Y failed → fix them, or `/debug <feature>` if the code is wrong · not run → `<RUN_COMMAND>`
+**Wrote <N> tests across <M> files (happy path / edges / errors / a11y). <X passed, Y failed via `<actual command>` | blocked | not run>.**
+Next (this feature's next unticked box in the scope): blocked or partial → name missing coverage and required approval or other next step · all pass → `/check review` if a `Review it` box remains, else `/sync` or the next feature · Y failed → fix them, or `/debug <feature>` if the code is wrong · not run → `<RUN_COMMAND>`
 Heads up: <bugs the tests caught Â· file:line + the failing expectation> · <uncovered AC-N or area, why>   (omit the whole line if none)
 ```
 
-Only when `RUN_AFTER = no`, append the run steps: `<setup if INSTALL=deferred>` then `<RUN_COMMAND>` (watch one file with `<focused command>`). The framework choice is in `test-preferences.json`; the per test detail and AC traceability live in the test files, so don't reprint them.
+Count only tests actually run. For incomplete coverage append `coverage partial` even on failure. If execution was requested but nothing could run, report `blocked`. Always list blocked commands, reasons and needed approvals alongside any failures. Only when `RUN_AFTER = no`, append outstanding approval prerequisites, then the run steps: `<setup if INSTALL=deferred>` then `<RUN_COMMAND>` (watch one file with `<focused command>`). The framework choice is in `test-preferences.json`; the per test detail and AC traceability live in the test files, so don't reprint them.
 
 **Not covered** (consider adding):
 - <gap and why>

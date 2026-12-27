@@ -10,7 +10,7 @@ Spec conformance gate: when a governing spec has IDed acceptance criteria (`## R
 
 ## Asks vs acts
 
-Acts: scopes from git, works out the launch, runs, observes, reports. Asks only when it cannot determine how to start the app, which flow to exercise (e.g. a route needing seeded data or credentials), or whether it may write to a database (Step 3). Never modifies application code; report breakage and point to `/debug` or `/develop`.
+Acts: scopes from git, works out the launch, runs, observes, reports. Asks only when it cannot determine how to start the app, which flow to exercise (e.g. a route needing seeded data or credentials), or whether it may write to a database (both modes). Never modifies application code; report breakage and point to `/debug` or `/develop`.
 
 ## Artifact ownership
 
@@ -24,6 +24,17 @@ Any Agent Skills client on macOS, Linux, or Windows. Run/launch snippets are ref
 
 ## Execution
 
+### Database approval for both modes
+
+**Get approval before anything writes to a database**: a migration, a seed, or an indirect write (a request to the running app, or a startup that migrates or seeds, so check that before launching).
+- Config, connection strings, environment variables and secrets name a target, they never grant permission. Check which database the command will really reach.
+- Disposable test or personal development database: approved once the engineer or `AGENTS.md` allows this kind of change to it. Go ahead without asking again.
+- Shared development, staging or production: the engineer must approve this specific operation in this session. `AGENTS.md` is not enough.
+- Unclear target, owner or approval → ask. Name the host, database and operation, never the password, and recommend a disposable one.
+- No approval or no answer → write nothing, check what you can without writing (a read only session where possible), and mark the rest blocked.
+
+Pass these rules and the exact authorized targets and operations to every delegate. Before each launch or request, check for writes, including in the BEFORE and AFTER revisions separately. A worktree does not isolate data. Approval never transfers to a different target or operation.
+
 ### Step 0: Pick the mode
 
 - Feature mode (default): the change adds or alters behavior. Confirm it does the new thing (Steps 1 to 5).
@@ -33,12 +44,12 @@ Any Agent Skills client on macOS, Linux, or Windows. Run/launch snippets are ref
 
 Only in refactor mode. It drives the app twice and holds two output sets, so run it in a subagent to keep the main context clean:
 - `model`: set explicitly to a strong model, do not inherit the session model (Claude Code: `sonnet`) · `description: "Verify: before/after diff, <scope>"` · Tools: `Read`, `Bash`, `Grep`, `Glob` (+ browser/HTTP driving)
-- Its job:
+- Include the database rules above in the subagent prompt. Its job:
   1. Identify the affected surfaces from the diff (endpoints, queries, jobs, pages). Pick representative ones per changed area, favoring output that is most observable and most likely to reveal a behavior shift.
   2. Capture BEFORE (the state before the change). Prefer a throwaway git worktree at the ref before the change (the base branch, or the commit before the refactor): `git worktree add <tmp> <ref>`, start the app in that worktree, hit each surface, save the raw outputs, `git worktree remove <tmp>`. Only if worktrees aren't available, fall back to `git stash --include-untracked` (plain `git stash` leaves new files behind and contaminates the "before"), restore with `git stash pop` after.
   3. Capture AFTER: with the change applied, start the app, hit the same surfaces the same way, save the outputs.
-  4. Diff before vs after per surface. For a behavior preserving change they must be byte identical (modulo intentional, documented differences). Report any diff as a regression.
-- Relay: surfaces diffed, identical vs differing, the exact diff for any that changed → run `/debug`. Then stop (skip the feature mode steps).
+  4. Diff only surfaces captured in both runs. Report missing comparisons as blocked, never pass an incomplete comparison. For a behavior preserving change they must be byte identical (modulo intentional, documented differences). Report any diff as a regression.
+- Relay: blocked surfaces and reasons, surfaces diffed, identical vs differing, the exact diff for any that changed → run `/debug`. Then stop (skip the feature mode steps).
 
 ### Step 0b: Load the spec contract (if a governing spec exists)
 
@@ -90,13 +101,6 @@ In order:
 Can't tell how to launch it? Ask the engineer for the start command before proceeding.
 
 ### Step 3: Run and exercise
-
-**Get approval before anything writes to a database**: a migration, a seed, or an indirect write (a request to the running app, or a startup that migrates or seeds, so check that before launching).
-- Config, connection strings, environment variables and secrets name a target, they never grant permission. Check which database the command will really reach.
-- Disposable test or personal development database: approved once the engineer or `AGENTS.md` allows this kind of change to it. Go ahead without asking again.
-- Shared development, staging or production: the engineer must approve this specific operation in this session. `AGENTS.md` is not enough.
-- Unclear target, owner or approval → ask. Name the host, database and operation, never the password, and recommend a disposable one.
-- No approval or no answer → write nothing, check what you can without writing (a read only session where possible), and mark the rest blocked.
 
 Launch the app (prefer a background process so you can interact with it). Use a connected MCP where it makes the check real: a browser automation MCP to drive the UI (navigate, click, type, submit, screenshot); a database MCP to confirm the live schema for a data layer criterion (the migration applied check in Step 4b: proof the column really exists, not an assumption). For heavier interaction, spawn a subagent with the tools to drive the browser/CLI and capture evidence, keeping the main context clean. Per scoped behavior:
 - UI → navigate to the route, interact (click, type, submit), screenshot the result and any error state. Check the rendered output, not just a 200.
