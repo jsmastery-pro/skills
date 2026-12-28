@@ -4,4 +4,4 @@
 interface:
   display_name: "Architect"
   short_description: "Design decisions and spec writing"
-  default_prompt: "Run the architect skill: read its SKILL.md, run the design conversation, and write the governing build spec to docs/specs/ before any implementation starts."
+  default_prompt: "Use $architect to run the design conversation for this decision and write its spec to the location the skill resolves (docs/specs/ by default)."

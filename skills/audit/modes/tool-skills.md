@@ -2,6 +2,8 @@
 
 Read this for a new project or workspace and for a whole-repo scan, once the real stack is known from the manifests. `/architect` offers when a tool is chosen; this covers whatever is already installed. Agent extensions the engineer picks here are the one thing `/audit` may install, never project packages, tooling or a test runner.
 
+An `Agent extensions:` line in the governing stack spec's `## Follow-up` is an answer `/architect` already got. Its `declined` tools count as declined and its `installed` skills as installed once found on disk: record them per Step 4 and ask only about the rest, `postponed` included. Nothing left → no question.
+
 ## Step 1: Ask first (the consent gate)
 
 <!-- TOOL-CONSENT:START (identical in /architect, /audit and /sync; edit all or none) -->
