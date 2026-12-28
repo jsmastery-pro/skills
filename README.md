@@ -52,7 +52,7 @@ Each skill's instructions live in its `SKILL.md`, which is what every client rea
 
 **Any single change:** run only what it needs. A bug goes straight to `/debug`. A small change can be `/develop` then `/check verify`.
 
-**Monorepo:** everything scopes to the target workspace, which has its own AGENTS.md, scope, stack, and commands.
+**Monorepo:** one scope per product, even across a frontend, APIs and services. Each workspace uses its own stack and commands, inheriting shared conventions and applying nested `AGENTS.md` where present.
 
 ### The feature loop
 
@@ -86,28 +86,28 @@ If `docs/` is a published docs site, these move to `.workflow/` so they do not s
 For each skill: what it does, and when to run it.
 
 **scope**: Turns an idea into a living, coarse plan of what to build, in order.
-When: to start a new product or plan the next slice. Greenfield: run it first. Brownfield: it enrolls what already exists, then plans the new work. Monorepo: writes one scope per workspace.
+When: to start a new product or plan the next slice. Greenfield: run it first. Brownfield: it enrolls what already exists, then plans the new work. Monorepo: writes one scope per product, not per workspace.
 
 **audit**: Writes the AGENTS.md context files that give every skill your project's stack, commands, and conventions.
-When: brownfield, run it first. Greenfield, run it after the stack is chosen and the project is scaffolded. Monorepo: gives each workspace its own nested AGENTS.md.
+When: brownfield, run it first. Greenfield, run it after the stack is chosen and the project is scaffolded. Monorepo: records shared conventions at the root and local differences in nested AGENTS.md files where needed.
 
 **architect**: Runs a deep design conversation and writes the decision as a build spec.
-When: a load bearing choice is unmade (a stack, a data model, a provider, a page design), or `/develop` says a decision is owed. Greenfield: it decides the stack first. Monorepo: reads the target workspace's stack.
+When: a load bearing choice is unmade (a stack, a data model, a provider, a page design), or `/develop` says a decision is owed. Greenfield: it decides the stack first. Monorepo: reads each touched workspace's stack.
 
 **develop**: Builds a feature, UI or backend, from its spec, runs migrations, and advances the scope.
-When: after the decision exists. It gates to `/architect` if a design is owed. Monorepo: builds inside the target workspace using its commands.
+When: after the decision exists. It gates to `/architect` if a design is owed. Monorepo: builds inside each workspace the feature touches, using its commands.
 
 **check**: Confirms a change before merge, in two modes.
 When: `/check verify` after `/develop` to run the real app and prove the feature works against the spec; `/check review` before a PR for a senior review on a different model than wrote the code. Any project type.
 
 **test**: Writes a senior test suite for your uncommitted change and saves your framework choice.
-When: after building a feature or fixing a bug. Monorepo: resolves the framework per package.
+When: after building a feature or fixing a bug. Monorepo: resolves the framework per package. Known gap (deferred to a dedicated review of `test`): packages are found through `package.json` and JavaScript tooling, so a .NET or other non JavaScript workspace in a mixed repo is not yet supported.
 
 **document**: Writes the human facing prose (PR, changelog, release note, postmortem) from the real diff.
 When: a finished change needs writing up. Any project type.
 
 **sync**: Reconciles AGENTS.md, the scope, and spec statuses to what the repo now shows.
-When: the last step around merge. Monorepo: reconciles the right workspace.
+When: the last step around merge. Monorepo: reconciles the product's scope (or the workspace's, in an existing per workspace layout).
 
 **debug**: Runs a disciplined root cause loop and hands a regression test to `/test`.
 When: anytime something is failing, throwing, or behaving wrong. Not tied to project type.

@@ -2,118 +2,88 @@
 
 ### Step 1: Locate the scope; greenfield / brownfield / monorepo
 
-Detect (skip `node_modules/` and `.git/`): source files (any `.ts`, `.tsx`, `.js`, `.py`, `.go`, `.rs`; presence ⇒ brownfield, none ⇒ greenfield); root `AGENTS.md`; existing scope under `docs/scope/` (`scope.md`, or `index.md` + epic files; monorepo: `docs/scope/<workspace>/`), noting the shape.
+Light scan: skip dependencies and generated output (`node_modules/`, `.git/`, `.vs/`, `obj/`, `TestResults/`, generated `bin/`). Inspect source (e.g. `.ts`, `.tsx`, `.js`, `.jsx`, `.vue`, `.svelte`, `.py`, `.go`, `.rs`, `.cs`, `.fs`, `.razor`), manifests/config (`package.json`, `*.sln`, `*.slnx`, `*.csproj`, `*.fsproj`, `global.json`, `Directory.Build.props`, `Directory.Packages.props`), root `AGENTS.md` and existing scopes. Preserve established foundations and scope layouts. Judge maturity by implemented behavior, not starter code, manifests or planning history.
 
-Read exactly one route file before continuing to Step 2:
+One product keeps one scope across layers, services and apps. A layered .NET API (`Domain`/`Application`/`Infrastructure`/`*.Tests`) alone is not a monorepo. Before Step 2 read just the applicable routes:
 
-- `modes/plan-monorepo.md` when workspace markers or multiple app/package manifests show a monorepo.
-- `modes/plan-brownfield.md` when source files or a manifest show an existing codebase or an existing scope is being extended.
-- `modes/plan-greenfield.md` when there is no source code and no manifest yet.
-
-Do not read the other plan route files unless the classification changes. After the selected route has established the scope/workspace context, continue with Step 2 below.
+- Multiple workspaces, app manifests or deployables: resolve products first via `modes/plan-monorepo.md`.
+- Independently of implementation maturity, when extending a scope apply the "Run again" rules in `modes/plan-brownfield.md` before adding rows. Deduplicate across the selected scope and all its epics at every status. If no capabilities exist, use only that section of the brownfield route and still plan greenfield foundations.
+- Empty or scaffold only: `modes/plan-greenfield.md`.
+- Existing capabilities: enroll via `modes/plan-brownfield.md`.
+- Mixed: enroll existing work first, then use greenfield guidance for missing foundations in new or incomplete areas.
 
 ### Step 2: Ask (generated question walk, as decision panels)
 
-Do not follow a fixed script or a set number of rounds. Enumerate the planning dimensions THIS product needs (generate them from the idea and `AGENTS.md`), then ask them one after another as batched decision panels (up to 4 per panel), as many panels as it takes. Infer and skip anything already stated; ask everything else. Never cap the questions to save time, and never end while a load bearing dimension is unasked.
+Generate topics from the idea and `AGENTS.md`, covering the checklist below plus product-specific needs in any useful order. Infer stated answers. Ask the rest in decision panels of up to four questions per round. Never cap rounds or leave load-bearing questions unasked.
 
-Cover at least these dimension groups (a checklist of what to reach, not an order to recite; add product specific dimensions freely):
+- **Product & business**: MVP boundary (smallest version delivering the core value; most important); primary audience (only if unclear); monetization (free / subscription / one time / usage based / ads / none yet; shapes billing features); success metric (signups, activation, revenue; informs analytics features); constraints (deadline, budget, team size, compliance, existing systems, mandated platforms, deployment restrictions, compatibility). Record only explicit mandates on `**Constraints:**`. Preferences and planning context inform phasing. Leave technology selection to `/architect`.
+- **Capabilities**: the cross cutting capabilities the product plausibly needs, by type (e.g. authentication, authorization (roles, permissions), multi tenant orgs, payments/billing, email/notifications, file/media upload, search, realtime, admin panel, public API, background jobs and schedules, messaging and events, third party integrations and webhooks, audit trail, reporting and exports, import or migration from a legacy system), as a multi select. Confirm in scope this slice vs deferred; each selected becomes one or more features. Name capabilities, never the implementing tool.
+- **Cross cutting & go to market** (routinely forgotten, in the plan from day one): SEO (public/marketing pages, metadata, sitemap, structured data, social cards, SSR/SSG needs; skip for purely internal/auth walled apps); performance (Core Web Vitals targets, caching, expected load); analytics & tracking (product analytics, error monitoring, conversion events); accessibility (WCAG target); internationalization (languages/locales, RTL); legal/compliance (cookie consent, privacy/terms, GDPR/CCPA, age gating). Backend where relevant: load, latency, availability, observability (logs, tracing, health checks), API compatibility/versioning, rate limits, idempotency, retries, retention, backups and recovery objectives. Capture outcomes and known targets in acceptance criteria unless independently deliverable. `/architect` selects mechanisms. No UI → skip UI-only items.
 
-- **Product & business**: MVP boundary (smallest version delivering the core value; most important); primary audience (only if unclear); monetization (free / subscription / one time / usage based / ads / none yet; shapes billing features); success metric (signups, activation, revenue; informs analytics features); hard constraints (deadline, budget, team size, compliance scope; shape phasing and weights).
-- **Capabilities**: the cross cutting capabilities the product plausibly needs, by type (e.g. authentication, multi tenant orgs, payments/billing, email/notifications, file/media upload, search, realtime, admin panel, public API), as a multi select. Confirm in scope this slice vs deferred; each selected becomes one or more features. Name capabilities, never the implementing tool.
-- **Cross cutting & go to market** (routinely forgotten, in the plan from day one): SEO (public/marketing pages, metadata, sitemap, structured data, social cards, SSR/SSG needs; skip for purely internal/auth walled apps); performance (Core Web Vitals targets, caching, expected load); analytics & tracking (product analytics, error monitoring, conversion events); accessibility (WCAG target); internationalization (languages/locales, RTL); legal/compliance (cookie consent, privacy/terms, GDPR/CCPA, age gating).
+**Coverage check before Step 3:** walk every item in the groups above. Each is asked, inferred (say from what) or not relevant here (e.g. SEO with no UI). Ask whatever is left. Report anything still open under Heads up, never written into the scope as if decided.
 
 Each "yes" becomes its own feature or folds into a relevant feature's acceptance criteria seeds (e.g. "SEO metadata present" on each public page; cookie consent its own feature).
 
-### Step 3: Choose the build approach (decision panel)
+### Step 3: Choose the build approach
 
-Decides how every feature is sliced and sequenced. No fixed procedure; reason about this product (goal, the product & business constraints from Step 2, production build vs throwaway), then present a panel of the named approaches, each stated by its guiding principle (not steps), recommending exactly one:
+Present four principles in a decision panel. Recommend one with a product-specific reason based on goals, constraints and production vs prototype needs. No tool choices.
 
-- **Tracer Bullet**: vertical slices; each feature built end to end through every layer, working.
-- **Skateboard**: MVP first; ship the thinnest usable whole first, then grow it.
-- **Facade**: UI first; a clickable shell on placeholder data, then wire the back. Prototype grade (fast to demo, not production complete).
-- **Journey**: a complete user path end to end per phase.
+- **Tracer Bullet** (production default): prove one narrow working slice end to end, then deepen it.
+- **Skateboard** for fast validation: ship the thinnest usable product, then grow it.
+- **Facade** for quick demos: clickable UI on placeholder data, wired later. Explicitly prototype grade.
+- **Journey** when the funnel or experience is central: finish one full user path per phase.
 
-Reason out the pick, never hardcode it or its mechanics: default for a proper production build is Tracer Bullet; shift only when the goal calls for it (fast validation of one core loop → Skateboard; the experience/funnel is the product → Journey; a quick clickable prototype → Facade, said plainly to be prototype grade). One line why in terms of this product. Never name a tool; the approach shapes how, not with what.
+Record `**Build approach:** <name> (<one-line principle>)` as project default.
 
-**Once the approach is chosen, read its persona file and adopt that engineer's role for decomposition** (`approaches/tracer-bullet.md`, `approaches/skateboard.md`, `approaches/facade.md`, or `approaches/journey.md`). Read only the chosen one. Each persona defines how that engineer slices, what the first slice or deliverable is, what is real vs deferred, and the sequencing, with a worked example. All slicing and sequencing in Step 4 and Step 5 follows that persona. A per feature override (Step 5) reads that feature's chosen persona and applies it to that feature only.
+**Before Step 4, read the selected persona file** (`approaches/tracer-bullet.md`, `approaches/skateboard.md`, `approaches/facade.md` or `approaches/journey.md`). Adopt its role and worked example for Steps 4 and 5: slice shape, first deliverable, real vs deferred behavior and sequence. Read additional personas only for chosen feature overrides, once each per plan. Apply each override only to its tagged feature.
 
-Record it (the propagation source) in the scope header: `Build approach: <name> (<one-line principle>)`. A project wide convention: `/audit` and `/sync` persist it into root `AGENTS.md`; `/architect`, `/develop`, `/check verify` read and honor it. It also sets each feature's Phase (its slice / journey), shown in the At a glance table and as section grouping.
+### Step 4: Foundations first
 
-Header value = project default; a single feature may override via the optional per feature Approach (Step 5), a tag beside its heading (e.g. `· Facade`). Precedence: own tag if set, else project default; tag only when it differs (no tag = inherit).
+Assess each affected workspace. Reuse established foundations, including scaffolded ones. Plan missing or incomplete foundations (stack, tooling, data model, design system and walking skeleton as applicable) as explicit rows once each before dependent work. Follow the routes from Step 1, reusing files already read. Facade puts mock screens before persistence and skeleton. Tracer Bullet merges skeleton with slice 1.
 
-### Step 4: Foundations first sequencing (a principle every build approach obeys)
-
-No approach starts a feature slice before the ground it stands on exists (working skeleton before features): lead with explicit foundation features (stack, tooling, data model, design system, walking skeleton), never buried sub tasks, cheaper foundation before what depends on it. Then the feature slices, ordered and phased per Step 3 (Phasing column: `Foundation`, `Skeleton`, the slice/journey e.g. `Slice 2`, or `Deferred`; Order column: integer build sequence across the whole scope).
-
-- **Greenfield (and greenfield monorepo)**: apply the full foundations first sequencing in `modes/plan-greenfield.md` (the ordered foundation features, then how each build approach shapes the slices). That route file is your Step 4 detail.
-- **Brownfield**: the foundations already exist; do not plan them again. Plan the next slice on top per `modes/plan-brownfield.md`, shaping it to the Step 3 approach; enroll already built features rather than laying foundations.
+Order by integer sequence across the scope. Use the approach to group sections and set table phases: `Foundation`, `Skeleton`, slice/journey (e.g. `Slice 2`), `Deferred`.
 
 ### Step 5: Decompose into coarse feature sections (you reason; don't ask)
 
-From the answers, produce the feature list: foundations first (Step 4), then slices, then explicitly deferred nice to haves. Per feature:
+Derive foundations, slices and deferred extras from the answers. Per feature:
 
-- Keep features small: one page or one cohesive unit each (a listing, a product page, and a cart are three features, not one "storefront"); split anything spanning unrelated screens.
-- **Intent (1 to 2 lines)**: what it is and why it matters.
-- **Done when line (acceptance criteria seeds)**: one compact `Done when:` line of observable outcomes (e.g. "user can filter the list and the URL reflects it; empty and error states render"). Seeds, not a spec; `/architect` grows them into the spec's full requirements and acceptance criteria. Load bearing outcomes only.
-- **Workflow tier** (only when it differs from the project default set in Step 5b): `Prototype` / `Alpha` / `Beta` / `GA`, from this feature's risk, scope, and compliance sensitivity. Most features inherit the project default; tag a feature (e.g. `· GA`) only when it warrants more or less rigor than the rest. Higher tier → more likely `Needs spec: yes`.
-- **Approach (optional per feature override)**: defaults to inherit. Only when genuinely best built differently, run a Build approach panel for THAT feature: `(recommended) inherit the project default` on top, plus the named approaches (Tracer Bullet · Skateboard · Facade (prototype grade) · Journey) as overrides; same panel and no hardcoded tool conventions as Step 3, tag and precedence rules per Step 3.
-- **Needs spec?**: the invent test: would building it require a decision the engineer hasn't made? Yes for a provider/library choice, a data model, a cross cutting pattern, the design system, a whole page/screen with no spec yet, or behavior that is not trivial (search, filtering, recommendations). No only for genuinely pure implementation an existing `design.md`/spec/convention covers. Unsure → yes; an unflagged decision is the expensive miss. `GA`/`Beta` tier → almost always yes.
-- One decision per spec: multiple distinct decisions in one feature → one `Needs spec: yes` item each, never one lumped "strategy" spec. Several sharing one broad decision that then splits → an umbrella that dependents reference; never mark a dependent `no` when it carries its own decision.
+- One recognizable capability per row: listing, product page and cart are three, not one storefront. Split unrelated screens and capabilities. A job or integration can stand alone. Keep one capability together across UI, API, push, events and services. Contracts, tasks and dependency order go in the spec's `## Build plan`.
+- Intent: what and why in 1 to 2 lines. Give one `Done when:` line of essential observable outcomes (e.g. filtering updates the URL, empty and error states render). These seed full acceptance criteria for `/architect`.
+- **Workflow tier**: inherit unless risk, scope or compliance warrants a different tag. In a Beta project consider `· GA` for payments, ledger/balance changes, authorization, production migrations or public API contracts, `· Alpha` for an internal read-only report, `· Prototype` for a spike.
+- **Approach**: only if another strategy fits better, offer a panel with `(recommended) inherit the project default` first plus the Step 3 alternatives (omit the current default). Tag only differences beside the heading (e.g. `· Facade`).
+- **Needs spec?** Apply the invent test in `SKILL.md` to each feature, including overrides.
+- Mark each distinct unresolved decision `Needs spec: yes`. Track shared decisions separately where useful. Reference them from dependents, retaining `yes` for decisions of their own. `/architect` chooses single, umbrella or child specs.
 
-No build task breakdown here. A not yet designed feature gets exactly one checkbox, its entry command: `/architect <feature>` when it `needs a decision`, else `/develop <feature>` (the coding standards and tooling foundation's first box is `/audit`, never `/develop`). Never enumerate UI / data model / API / test sub tasks; `/architect` fills the built ready shape on spec capture (see What this skill does; atomic tasks stay in the spec). The next step is then always the first unticked box, always a command or tracked milestone (no separate `Next:` line). See the lifecycle table in `scope-template.md`.
-
-Analysis/inventory is not a scope row: cataloguing duplication, listing call sites, auditing current state is decision support research living with the spec (`/architect` puts it in the spec's `rationale.md`). Never plan a row or step that writes a `.md` into `docs/scope/`.
+Use the two ordered checkboxes per foundation for stack and tooling in `scope-template.md`. Other new features get one: `/architect <feature>` for an open decision, else `/develop <feature>`. No build subtasks, separate `Next:` line (first unticked box wins), analysis or inventory steps (duplication, call sites, current state belong with the spec).
 
 ### Step 5b: Recommend the workflow depth (decision panel)
 
-Now that the features exist, propose the project's default **workflow depth**: how many stages a feature normally runs after `/develop`. Reason from the product (throwaway prototype vs internal tool vs real product vs payments/auth/compliance/regulated/team work) and the mix of feature weights you just assigned, then present a panel with exactly one recommended.
+Recommend from intended use, product risk, and the size and risk of the feature mix. At every tier unresolved load-bearing decisions need `/architect` or an `Assumed` spec. Finalize overrides after the engineer picks the default.
 
-Depth governs only the stages **after** `/develop` (verify, test, review, document). It does **not** turn off the `/architect` gate: at every depth, a feature that needs a load bearing decision still runs `/architect` first (or records an `Assumed` spec). Alpha does not mean "skip architect"; it means lean features are usually `Needs spec: no`, so you rarely reach it.
+- **Workflow** panel: "How much workflow do you want by default? Risky features can use a higher tier. Decisions still go to /architect."
+- Show each tier's stages after `/develop`, suggested completion point (see `SKILL.md`) and fit. Recommend one with a reason.
+  - `Prototype`: throwaway prototypes, experiments, personal one offs; `/develop` suggests `done` after self-check. Only the engineer confirms.
+  - `Alpha`: low risk products and internal tools you still want proven.
+  - `Beta`: most real products, internal services with consumers.
+  - `GA`: high risk, payments, money movement, auth, PII, compliance, regulated, or team codebases.
 
-- **question**: "How much workflow do you want by default for this project? Each level sets the stages a feature normally runs after `/develop`; a risky feature can still be bumped up, and `/architect` still applies whenever a decision is owed."
-- **header**: "Workflow"
-- **options** (mark exactly one `(recommended)` by the product signals, one line why):
-  - `Prototype`: "Just `/develop`. Nothing after it, you rely on `/develop`'s own build time self check (typecheck, and rendering the screen when it can) and your own eye. No `/check verify`, no test suite, no review. `/develop` can mark the feature `done` itself. Best for throwaway prototypes, experiments, and personal projects."
-  - `Alpha`: "After `/develop`, `/check verify` on the real app. No separate test suite or second model review unless a feature needs it. Best for low risk features and internal tools you still want proven."
-  - `Beta`: "After `/develop`, `/check verify` then `/test`. No fresh model review by default. Best for most real products."
-  - `GA`: "After `/develop`, `/check verify`, `/test`, a fresh model `/check review`, then `/document`; and most features are treated as needing a spec. Best for high risk, payments, auth, compliance, regulated, or team projects."
-
-The picker appends a free text Other automatically; in a plain text fallback offer the same four. Recommend by signal: throwaway prototype, experiment, or a personal one off → `Prototype`; a low risk product or internal tool you still want proven → `Alpha`; a normal production product → `Beta`; payments, auth, PII, compliance, regulated, or a team codebase → `GA`.
-
-Each tier also sets what `done` means (see `scope-template.md`); a feature built on an `Assumed` spec can still be `done`; the `Assumed` spec stays flagged as owing ratification until `/architect` ratifies it.
-
-Record the pick as the project default in the scope header `**Workflow:**` line (see `scope-template.md`). This default is what `/develop` reads (via the effective tier) to scale the next steps it recommends after a build.
+Record the pick as the project default in the scope header `**Workflow:**` line (see `scope-template.md`).
 
 ### Step 6: Write the scope (single file or epic split)
 
-List the scope location again immediately before writing (a teammate may have changed it), then write per `scope-template.md`:
+Recheck the directory from Steps 0 and 1 for concurrent edits. Follow `SKILL.md` File shape and `scope-template.md` under the active artifact base. One product uses `docs/scope/`, independent products use `<product>/` beneath it, shared work uses `_root/`. Substitute `.workflow/` per Artifact ownership. Start with one file regardless of size unless asked to split. Preserve existing layouts.
 
-- Small product → single file `docs/scope/scope.md` (monorepo: `docs/scope/<workspace>/scope.md`): At a glance table (including brownfield enrolled features) + phase grouped feature sections + legend.
-- Large product → epic split per Artifact ownership (`docs/scope/index.md` + `docs/scope/<epic>.md`); promote only when `scope.md` has outgrown a comfortable scan, else stay single file.
-- Run again (living update): edit in place, never a dated file: append new rows with the next free `#`, sharpen existing rows' intent/seeds, leave existing statuses untouched; set a now out of scope row to `dropped` (never delete). Brownfield: append enrolled `existing`/`in-progress` rows above the `planned` ones.
-
-Citations are gated by Step 6b: ask that panel first (or confirm the chosen level) before adding any `(basis: …)` or `## References` content, and honor its level.
+Update in place: append next free IDs, sharpen intent/seeds, preserve statuses except mark removed scope `dropped`, never delete. Include enrolled features in the table and above planned sections. Get Step 6b consent before adding citations or references.
 
 ### Step 6b: References consent (one panel, covers sources AND links)
 
-Ask ONE consent question governing both the `(basis: …)` citations and any reference links (one clear ask, not two). Panel; record the outcome as the References level:
-- question: "Add a References section to the scope (where the recommendations come from, and optionally links)? The intent and reasoning stay either way. The links option runs a subagent that web searches and fetches pages to confirm official docs and standards, which costs some extra tokens."
-- header: "References"
-- options:
-  - `No references, keep it clean (recommended)`
-  - `Sources only (named project sources and practices, no web fetch)`
-  - `Sources plus web verified links (fetches pages to confirm the links, costs some extra tokens)`
+Ask once and record the level. **References** panel: "Include sources for recommendations? Reasoning stays either way. Verified links cost extra tokens for a subagent to search and fetch official docs and standards."
 
-No references (or no answer): no `## References` section, no `(basis: …)` citations anywhere; the scope keeps its intent and reasoning and reads clean. Done.
+- **No references, keep it clean (recommended)** or unanswered: retain intent and reasoning, omit `(basis: …)` and `## References`.
+- **Sources only**: give each recommendation the engineer didn't dictate (phasing, order, capabilities, spec flags, tiers) a short `(basis: …)` naming a project source (`AGENTS.md`, spec, stack) or practice (vertical slices, foundations first, costly data model changes). Under `## References` list verifiable *Project sources* and named *Practices & standards*. No links, web requests or subagent.
+- **Sources plus web verified links**: include the same named sources and bases, then verify links once. Without web tools or subagents fall back to Sources only.
 
-Sources only (or the agent has no web tools): wherever the scope recommends something the engineer didn't dictate (phasing choice, order rationale, a suggested capability, a `Needs spec` flag, a tier call), append a short `(basis: …)`: a project source (`your AGENTS.md`, a spec, the existing stack) or a named practice (`vertical slices ship real value early`, `foundations before features`, `data model is the costliest thing to redo`); inline you have no web tools, so name the source or practice, never a URL. Add a `## References` section naming *Project sources* (verifiable) and *Practices & standards* (named); no Links group, no subagent. Done.
-
-Sources plus web verified links: as Sources only, then verify the links with a read only web subagent (it only fetches; you do the writing), so links are confirmed, never fabricated:
-- Spawn a read only `researcher` subagent (capability first). `model`: the cheapest tier; do not inherit the session model (Claude Code: the `researcher` type pins `haiku` and carries the web tools; a light model elsewhere) · `description: "Scope: verify reference links"`
-- Tools: `Read`, `WebSearch`, `WebFetch` (no `Edit`; it does not write)
-- `prompt`: the scope recommendations and the candidate sources. Job: confirm each load bearing `(basis: …)` is sound; where a canonical source is worth linking (an official doc, a named standard/practice), web search and fetch to confirm it exists and says what's claimed; return only the compact list of verified links (title + URL), or "none verified". Never invent a URL. Keep it lean.
-- Then YOU (main thread) write the `## References` *Links* group from that verified list (web verified only, else "none verified"); the fetch happens once here, and nothing fetches these links again afterward. They are for a human to follow.
-- No web tools or subagents: degrade to the Sources only behavior.
+For verified links use a read-only researcher (Claude Code: `researcher` pins `haiku`, otherwise explicitly set the cheapest tier, never inherit). Description: "Scope: verify reference links". Tools: `Read`, `WebSearch`, `WebFetch` only. Supply recommendations and candidate sources. Check each load-bearing basis. Search and fetch useful canonical docs, practices or standards to verify existence and support for claims. Return only verified titles and URLs or "none verified". Main thread alone writes the *Links* group from that result. Never invent or refetch links. They are for human readers.
 
 ### Step 7: Report and hand off
 

@@ -6,7 +6,7 @@ Reference shapes for writing the scope and the completion report. Rules live in 
 - **Clean headings.** A heading is `### <N>. <Feature name>` plus a short status word and short tags **only when they carry real information** (`needs a decision`, a per feature approach override, a workflow tier override like `· GA`). Never a pipe delimited metadata row like `Title | P0 | inherit | …`.
 - **Each fact appears once.** Intent, the definition of done, tasks, and pointers live in the section; the At a glance table is the quick index. Status is shown in the table and beside the heading, and nowhere else.
 - **Only what is set.** No `n/a`, no `inherit`, no empty fields. A pointer line (`spec <n> · code in <path>`) appears **only once those exist**: the spec link added by `/architect` at capture, the code path by `/develop`.
-- **A feature grows a defined shape.** It has a one or two line **intent**, a single **Done when:** line (the acceptance criteria seeds), and **checkbox steps**. A **not yet designed** feature has **one box** (its entry command: `/architect` when it `needs a decision`, else `/develop`, or `/audit` for standards & tooling). **When its spec is captured, `/architect` fills in the built ready shape:** `Design it` (ticked) → `Build it: /develop <feature>` with **2 to 5 milestone sub items rolled up from the spec** → `Verify it: /check verify <feature>` → `Test it: /test <feature>`. **The atomic build tasks stay in the spec's `## Build plan`, never here**. The scope carries only the milestone rollup. The next step is always the first unticked box.
+- **Feature shape** follows `SKILL.md` and the Legend below: one or two lines of intent, one `Done when:` line (acceptance seeds) and checkbox steps.
 
 ## Single file scope
 
@@ -17,14 +17,15 @@ Reference shapes for writing the scope and the completion report. Rules live in 
 
 **Build approach:** <Tracer Bullet | Skateboard | Facade | Journey> (<one-line principle>).
 **Workflow:** <Prototype | Alpha | Beta | GA> (<what runs after develop, e.g. Beta = check verify, then test>). The project default level of rigor. `/architect` is the recommended first stop for a feature with a real decision, but skippable when you already know the build. Any feature can carry its own tag (e.g. `· GA`) to do more or less.
+**Constraints:** <explicit engineer mandates only, e.g. runtime, existing systems, deployment restrictions, compatibility, compliance, fixed deadlines>. `/architect` honors these. Omit when none.
 
-_These are recommendations to keep your build orderly, not requirements. Skip anything that does not fit: if you already know how to build a feature, use `/develop` and skip `/architect`. You decide when a feature is `done`._
+_Build approach and workflow are recommendations. You choose which stages to run and when a feature is `done`. Explicit constraints remain binding until you revise them._
 
 ## At a glance
 
 | # | Feature | Phase | Status |
 |---|---------|-------|--------|
-| 1 | Stack & architecture | Foundation | in-progress |
+| 1 | Stack & architecture | Foundation | planned |
 | 2 | Coding standards & tooling | Foundation | planned |
 | 3 | Data model | Foundation | in-progress |
 | 4 | Design system & UI foundation | Foundation | planned |
@@ -34,27 +35,24 @@ _These are recommendations to keep your build orderly, not requirements. Skip an
 
 ## Foundations
 
-### 1. Stack & architecture · in-progress
+### 1. Stack & architecture · needs a decision
 Decide the stack and scaffold a runnable project so every later slice builds on real structure.
 **Done when:** the stack is recorded in a spec and the empty scaffold boots locally and passes build.
-- [x] Decide the stack (spec): `/architect stack & architecture`
-- [x] Scaffold from the decision: `/develop stack & architecture`
-- [ ] Smoke-check it runs: `/test`
-Spec 0001 · code in `./`
+- [ ] Decide the stack (spec): `/architect stack & architecture`
+- [ ] Scaffold from the decision: `/develop stack & architecture`
 
 ### 2. Coding standards & tooling
 Capture conventions, then install lint, format, and pre-commit enforcement from the real scaffolded project.
 **Done when:** root `AGENTS.md` reflects the real stack, and lint/format/pre-commit run clean.
 - [ ] Capture conventions + tooling choices: `/audit`
 - [ ] Install the tooling: `/develop tooling`
-- [ ] Check it runs clean: `/test`
 
 ### 3. Data model · in-progress
 <!-- DESIGNED: /architect captured spec 0002 and filled in the shape below. The 2 to 5 boxes under
      "Build it" are a ROLLUP of the spec's ## Build plan: every table, column, and policy lives in
      the spec, NOT here. This is what a feature looks like right after its spec is captured. -->
-Core entities every feature builds on: users, teams, memberships, standup entries, template.
-**Done when:** entities and relationships support later slices (reminders, templates, history) without a breaking migration.
+Account for known future needs in persistence conventions. Implement only slice 1 entities: users, teams, memberships, standup entries. Later slices add their own.
+**Done when:** migrations are applied, the live schema matches required entities, relationships and constraints, and persistence conventions are recorded for later slices.
 - [x] Design it (spec): `/architect data model`
 - [ ] Build it: `/develop data model`
    - [ ] Schema + constraints: tables, keys, unique/check, cascades (AC-1..6)
@@ -92,14 +90,14 @@ Out of scope for the current build pass, kept so the plan stays honest.
 
 ## Legend
 
-**The decision box.** Every feature carries exactly one, the sub-task whose label ends with `(spec)`. Its wording varies (`Design it (spec)` normally, `Decide the stack (spec)` on Stack & architecture), so skills locate it by that `(spec)` suffix, never by an exact label. Every other box is an execution box and `/architect` never ticks one.
+**Decision boxes** end in `(spec)` regardless of label. Only features needing a decision have one. `/architect` ticks it and links the spec, never ticks execution. Plan both stack boxes and both tooling boxes up front. Scaffold after stack confirmation, install after audit. Use `/test` for optional boot/build and tooling smoke checks after execution.
 
 **Feature lifecycle**: the scope updates as a feature moves; each row is what it shows and who sets it:
 
 | State | Set by | The feature shows |
 |---|---|---|
-| `planned` · needs a decision | `/scope` | one box: `Design it (spec): /architect <feature>` |
-| `in-progress` (designed) | **`/architect` at spec capture** | `Design it` ticked; spec linked; `Build it: /develop <feature>` + **2 to 5 milestones**; the tier's closing boxes (`Verify it` Alpha+, `Test it` Beta+, `Review it` + `Document it` GA); any surfaced follow-up enrolled |
+| `planned` · ordinary feature needing a decision | `/scope` | one box: `Design it (spec): /architect <feature>` |
+| `in-progress` (buildable spec) | **`/architect` at spec capture** | `Design it` ticked; spec linked; `Build it: /develop <feature>` + **2 to 5 milestones**; the tier's closing boxes (`Verify it` Alpha+, `Test it` Beta+, `Review it` + `Document it` GA); any surfaced follow-up enrolled |
 | `in-progress` (building) | `/develop` | milestone sub-boxes tick one by one; code pointer filled |
 | `in-progress` (verified) | `/check verify` | `Build it` + milestones ticked; `Verify it` ticked |
 | `done` | **you, when you decide it is** (any skill sets it when you say so); `/sync` reconciles | boxes you ran ticked, skipped ones marked skipped; the tier's last stage (`Prototype` → after `/develop`; `Alpha` → after `/check verify`; `Beta`/`GA` → after `/test`) is the suggested point to call it done; `/sync` captures conventions |
@@ -111,38 +109,42 @@ Out of scope for the current build pass, kept so the plan stays honest.
 - **Approach tag** beside a heading (e.g. `· Facade`) overrides the project default for that feature; no tag = inherits it.
 - **Workflow tier tag** beside a heading (e.g. `· GA`, `· Prototype`) sets that one feature's rigor above or below the project default; no tag inherits the default. It decides the feature's check boxes and each skill's next suggestion.
 - **Workflow** (header line) is the project default, what runs after `/develop`: **Prototype** = nothing (trust develop's own build time self check); **Alpha** = `/check verify`; **Beta** = `/check verify` then `/test`; **GA** = adds a fresh model `/check review` then `/document`. A feature built on an unratified decision (an `Assumed` spec) stays flagged, but that never blocks `done`.
-- **Pointer line** (`spec <n> · code in <path>`): the spec link added by `/architect`, the code path by `/develop`.
+- **Pointer line** (`spec <n> · code in <path>`): the spec link added by `/architect`, the code path by `/develop`. A feature spanning workspaces lists each path: `spec 0007 · code in web/app/booking/, api/Clinic.Api/Booking/`.
+- **Evidence note** (end of a box): when, what ran, the result and anything unproven, e.g. `(2026-01-15: npm run build and dotnet build pass; migration not applied)`. It goes stale when that code changes later.
 ```
 
 ## Brownfield enrollment
 
-Already built features are enrolled **for context**, above the planned ones, with status `existing` (complete, no task list) or `in-progress` (partial, finish via `/develop`), each with a code pointer. They also appear in the At a glance table.
+Already built features are enrolled **for context**, above the planned ones, with status `existing` (complete, no task list) or `in-progress` (partial, finish via `/develop`), each with a code pointer. They also appear in the At a glance table. An `in-progress` feature keeps the boxes it already has, else gets one unticked entry box for what remains: `/architect` when a decision is open (tag it `needs a decision`), otherwise `/develop`, or `/check verify` when only proof is missing. Never add ticked boxes for earlier work or copy a build plan.
 
 ```markdown
 ### A. Auth · existing
 Pre-workflow auth: sign in, sessions, reset. code in `src/auth/`
 
 ### B. Product catalog · in-progress
-Partial catalog; finish the remaining pieces via /develop. code in `src/catalog/`
+Partial catalog; finish the remaining pieces (filters, empty state) via /develop. code in `src/catalog/`
+- [ ] Build it: `/develop product catalog`
 ```
 
 `existing` is not `done`: it predates the workflow, so `/develop` and `/sync` leave it alone.
 
 ## Large product: epic split
 
-When `scope.md` outgrows a comfortable scan (roughly a dozen plus features across clearly distinct areas), split by epic: **rename `scope.md` to `docs/scope/index.md`** (keep the At a glance table across all epics + a one line status rollup per epic, each linking its file), and **move each area's feature sections out into its own `docs/scope/<epic>.md`**. Promote **on demand**; don't split a small product early. File names are always **semantic** (`scope.md` / `index.md` / `<epic>.md`), never numbered. In a monorepo, each workspace gets its own `docs/scope/<workspace>/` the same way, with a top level `docs/scope/index.md` mapping the workspaces (one line + rollup each).
+When to split: `SKILL.md` File shape. Rename `scope.md` to `index.md` in the resolved scope directory. Keep the header (constraints, build approach, workflow), At a glance table and feature IDs. Move sections into semantic, unnumbered `<epic>.md` files, add a linked status rollup per epic and update affected links. In a separate repository-level product index, update only this product’s link and rollup.
 
 ## Completion report block
 
-Lead with what the pass produced and the first step; the approach, tier, and full list are in the scope file itself (per `docs/conventions.md`). Template:
+Lead with results and the first step per `docs/conventions.md`. Follow the active mode’s priorities and reporting rules. Omit empty optional lines.
 
 ```
-## /scope <plan | replan | add> Â· <product, one line>
+## /scope <plan | replan | add> · <product, one line>
 
 **<N> features planned (<M> already on the scope, <K> deferred), build approach <name>, workflow <tier>.**
-Next: /clear, then <the first unticked box, usually `/architect <first feature>`, or `/audit` if a brownfield repo has no root AGENTS.md>
-Heads up: <a feature bumped to a higher tier, a `needs a decision` foundation, or a genuine risk>   (omit if none)
-Scope written to <docs/scope/scope.md>.
+Next: /clear, then <recommended action from the first relevant unchecked box>.
+Parallel work: <independent ready features>.
+Blocked: <features and unmet dependencies>.
+Heads up: <decision debt count, features and resolution commands, metadata mismatches, tier changes, foundations needing decisions, or risks>.
+Scope written to <resolved scope file or index path>.
 ```
 
 _Context hygiene: the scope, the specs, and `AGENTS.md` are the durable state, so the workflow hands off through files, not the chat. Advise `/clear` between units (after `/scope`, after each `/architect`, between features) and `/compact` mid unit if one run gets long. On Claude Code use `/clear` / `/compact`; use your agent's fresh session equivalent elsewhere._

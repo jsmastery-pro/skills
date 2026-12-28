@@ -4,10 +4,10 @@ allowed-tools: Bash, Read, Grep, Glob, Write, Edit, Agent
 description: "Run /debug to find and fix a bug's root cause: a test failing for an unclear reason, /check verify finding a failure, or behavior being wrong. Runs a reproduce, localize, hypothesize, test, fix, verify loop, makes the minimal fix, and hands a regression test to /test. No features, no extra refactors."
 ---
 
-## Output style (plain words, no dashes, no hyphens)
+## Output style (plain words, no dashes)
 
 <!-- OUTPUT-STYLE:START -->
-Write everything this skill produces, files and messages alike, in plain simple language. Talk to the reader as `you`, warm and direct like a colleague, and present every step as a recommendation they may run or skip, never an order. Keep technical terms that carry real meaning; explain each in plain words. Never use a dash or a hyphen as punctuation: no em dash, no en dash, and no hyphenated compounds. Write `read only`, not `read-only`. Say it in simple words, or reword the sentence. Code, file paths, command flags, and values other skills match on keep their hyphens. Use short sentences, commas, or parentheses. Clear beats clever.
+Write everything this skill produces, files and messages alike, in plain simple language. Talk to the reader as `you`, warm and direct like a colleague, and present every step as a recommendation they may run or skip, never an order. Keep technical terms that carry real meaning; explain each in plain words. Never use an em dash or an en dash as punctuation; use short sentences, commas, or parentheses. Clear beats clever.
 <!-- OUTPUT-STYLE:END -->
 
 ## What this skill does
@@ -20,7 +20,7 @@ A structured root cause investigation, not a guess and check. Bugs are found by 
 
 ## Asks vs acts
 
-**Acts.** It reproduces, investigates, and fixes. It **asks only** when it cannot reproduce the bug from what it's given, then it asks for exact steps, inputs, environment, and the observed vs expected behavior. It does not ask permission to investigate.
+**Acts.** It reproduces, investigates, and fixes. It **asks only** when it cannot reproduce the bug from what it's given, then it asks for exact steps, inputs, environment, and the observed vs expected behavior. It does not ask permission to investigate, except before writing to a database (Step 1).
 
 ## Artifact ownership
 
@@ -46,6 +46,13 @@ If any of these is unclear and you can't derive it, **ask**, you cannot debug wh
 ### Step 1: Reproduce reliably
 
 Get a **deterministic reproduction** (a failing test, a command, a request) that triggers the bug on demand. If it's intermittent, find what makes it deterministic (timing, ordering, data, concurrency). A bug you can't reproduce on command, you can't prove you've fixed. If you truly can't reproduce it, add instrumentation to catch it and say so, do not "fix" blind.
+
+**Get approval before anything writes to a database**: a migration, a seed, or an indirect write (a request to the running app, or a startup that migrates or seeds, so check that before launching). This holds for every step below.
+- Config, connection strings, environment variables and secrets name a target, they never grant permission. Check which database the command will really reach.
+- Disposable test or personal development database: approved once the engineer or `AGENTS.md` allows this kind of change to it. Go ahead without asking again.
+- Shared development, staging or production: the engineer must approve this specific operation in this session. `AGENTS.md` is not enough.
+- Unclear target, owner or approval → ask. Name the host, database and operation, never the password, and recommend a disposable one.
+- No approval or no answer → write nothing there. Reproduce without writing (read only queries, a test, a stub), or stop and ask.
 
 ### Step 2: Localize
 

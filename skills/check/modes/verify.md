@@ -10,7 +10,7 @@ Spec conformance gate: when a governing spec has IDed acceptance criteria (`## R
 
 ## Asks vs acts
 
-Acts: scopes from git, works out the launch, runs, observes, reports. Asks only when it cannot determine how to start the app or which flow to exercise (e.g. a route needing seeded data or credentials). Never modifies application code; report breakage and point to `/debug` or `/develop`.
+Acts: scopes from git, works out the launch, runs, observes, reports. Asks only when it cannot determine how to start the app, which flow to exercise (e.g. a route needing seeded data or credentials), or whether it may write to a database (both modes). Never modifies application code; report breakage and point to `/debug` or `/develop`.
 
 ## Artifact ownership
 
@@ -24,6 +24,17 @@ Any Agent Skills client on macOS, Linux, or Windows. Run/launch snippets are ref
 
 ## Execution
 
+### Database approval for both modes
+
+**Get approval before anything writes to a database**: a migration, a seed, or an indirect write (a request to the running app, or a startup that migrates or seeds, so check that before launching).
+- Config, connection strings, environment variables and secrets name a target, they never grant permission. Check which database the command will really reach.
+- Disposable test or personal development database: approved once the engineer or `AGENTS.md` allows this kind of change to it. Go ahead without asking again.
+- Shared development, staging or production: the engineer must approve this specific operation in this session. `AGENTS.md` is not enough.
+- Unclear target, owner or approval → ask. Name the host, database and operation, never the password, and recommend a disposable one.
+- No approval or no answer → write nothing, check what you can without writing (a read only session where possible), and mark the rest blocked.
+
+Pass these rules and the exact authorized targets and operations to every delegate. Before each launch or request, check for writes, including in the BEFORE and AFTER revisions separately. A worktree does not isolate data. Approval never transfers to a different target or operation.
+
 ### Step 0: Pick the mode
 
 - Feature mode (default): the change adds or alters behavior. Confirm it does the new thing (Steps 1 to 5).
@@ -33,20 +44,20 @@ Any Agent Skills client on macOS, Linux, or Windows. Run/launch snippets are ref
 
 Only in refactor mode. It drives the app twice and holds two output sets, so run it in a subagent to keep the main context clean:
 - `model`: set explicitly to a strong model, do not inherit the session model (Claude Code: `sonnet`) · `description: "Verify: before/after diff, <scope>"` · Tools: `Read`, `Bash`, `Grep`, `Glob` (+ browser/HTTP driving)
-- Its job:
+- Include the database rules above in the subagent prompt. Its job:
   1. Identify the affected surfaces from the diff (endpoints, queries, jobs, pages). Pick representative ones per changed area, favoring output that is most observable and most likely to reveal a behavior shift.
   2. Capture BEFORE (the state before the change). Prefer a throwaway git worktree at the ref before the change (the base branch, or the commit before the refactor): `git worktree add <tmp> <ref>`, start the app in that worktree, hit each surface, save the raw outputs, `git worktree remove <tmp>`. Only if worktrees aren't available, fall back to `git stash --include-untracked` (plain `git stash` leaves new files behind and contaminates the "before"), restore with `git stash pop` after.
   3. Capture AFTER: with the change applied, start the app, hit the same surfaces the same way, save the outputs.
-  4. Diff before vs after per surface. For a behavior preserving change they must be byte identical (modulo intentional, documented differences). Report any diff as a regression.
-- Relay: surfaces diffed, identical vs differing, the exact diff for any that changed → run `/debug`. Then stop (skip the feature mode steps).
+  4. Diff only surfaces captured in both runs. Report missing comparisons as blocked, never pass an incomplete comparison. For a behavior preserving change they must be byte identical (modulo intentional, documented differences). Report any diff as a regression.
+- Relay: blocked surfaces and reasons, surfaces diffed, identical vs differing, the exact diff for any that changed → run `/debug`. Then stop (skip the feature mode steps).
 
 ### Step 0b: Load the spec contract (if a governing spec exists)
 
-Before scoping, find the governing spec: the feature dir `docs/specs/NNNN-<feature>/` (or single file `docs/specs/NNNN-<feature>.md`) this change implements. Match by branch/feature name or touched surfaces; a scope under `docs/scope/` points to the spec. No governing spec (a trivial change with no record)? Skip this step and verify against observed behavior only.
+Follow the target feature's spec pointer first. Otherwise match branch, feature and changed paths within the mirrored spec directory (product, `_root` or legacy workspace, under the active artifact base). Resolve ambiguity before proceeding. Read `NNNN-<feature>.md` or `NNNN-<feature>/index.md` in that directory. No governing spec for a trivial change → verify observed behavior.
 
 The spec carries the contract: `## Requirements` with IDed acceptance criteria (`AC-1`, `AC-2`, …) plus the surfaces it specs (pages, routes, tables, migrations). Load the checklist:
 
-1. Prefer the per feature `verify.md` beside the spec (`docs/specs/NNNN-<feature>/verify.md`) if present; `/develop` emits it as concrete, already resolved verify steps tagged with the `AC-N` each exercises:
+1. Prefer the per feature `verify.md` beside the spec if present; `/develop` emits it as concrete, already resolved verify steps tagged with the `AC-N` each exercises:
    ```markdown
    # Verify: <feature> · spec NNNN
    ## UI / manual
@@ -62,7 +73,7 @@ You now hold the `AC-N` list to confirm and the specced surface list to confirm 
 
 ### Step 0c: Calibrate "working" to the build approach
 
-Know what this slice was meant to be. Read the build approach for THIS feature with precedence: the feature's scope row `Approach` override if its row declares one, else the project default (root `AGENTS.md`, else the scope header). A feature declaring its own approach (e.g. a Facade prototype in a Skateboard project) is verified by ITS approach; others use the project default. If neither records one, use the reasoned default (an end to end / Tracer Bullet slice for production work) and note the assumption. The wrong bar produces false failures or false passes.
+Know what this slice was meant to be. Read the build approach for THIS feature with precedence: the feature's scope row `Approach` override if its row declares one, else the project default (selected product header, else root `AGENTS.md`). A feature declaring its own approach (e.g. a Facade prototype in a Skateboard project) is verified by ITS approach; others use the project default. If neither records one, use the reasoned default (an end to end / Tracer Bullet slice for production work) and note the assumption. The wrong bar produces false failures or false passes.
 
 The judgment: what did this slice promise to make real, and what is it still allowed to fake? Verify the former hard; don't fail the slice for the latter. Common framings and their bars: a thin end to end path wired through every layer (the whole path carries a real request to a real result); a thinnest usable core loop (that one loop genuinely works, not the trimmings); a UI first shell wired to placeholders (shell and placeholder flow render and navigate; a stubbed data source is the plan, not a defect); a full user journey per phase (the journey end to end, not isolated screens). Let the label set the bar, then carry it into the scope and conformance verdict. Acceptance criteria say what must be true; the approach says how much of the stack behind them is real yet.
 
@@ -76,7 +87,7 @@ No spec? From the changed files write the 2 to 5 concrete things a human could w
 
 ### Step 2: Determine how to run the app
 
-Monorepo: run the specific affected app, not the repo root. Find the workspace the change lives in (`apps/<x>/…`) and use its run command (e.g. `<pkgmgr> --filter <x> dev`, the monorepo task runner's filtered command, or that workspace's `package.json` script). A change to a shared package: run the app(s) that consume it.
+**Monorepo, or several workspaces:** Identify affected runnable applications from workspace configuration, project manifests (e.g. `package.json`, `*.csproj`), code pointers, and runtime dependencies. Resolve run commands in order: explicit spec instructions → applicable `AGENTS.md` (nearest first) → configured scripts, task runners, or orchestration tooling → standard commands supported by the detected project configuration. Prefer established repository-level orchestration when it covers the required applications (e.g. Docker Compose, .NET Aspire, or a filtered monorepo command); otherwise, start each required application individually (e.g. `npm run dev`, `dotnet run`). A feature spanning multiple applications or services runs all components required to prove its behavior end to end. For a shared library or package change, run the affected applications that consume it. If commands remain ambiguous or a required application cannot be started, report the blocker and what remains unverified. Never treat partial verification as complete.
 
 In order:
 1. A project run skill / documented command: a project specific "run/start" skill, then `AGENTS.md`, then `package.json` scripts (`dev`, `start`), `Makefile`, `Procfile`, `docker-compose`. Prefer what the project already uses.
@@ -137,11 +148,11 @@ Overall verdict PASS requires every behavior verified with cited evidence, and (
 
 ### Step 5: Report
 
-Update the scope: if this feature is on the scope (`docs/scope/`) and the verdict is PASS, tick its `Verify it` box. **Also tick, in this feature's `verify.md`, each step you actually ran and that passed** (`- [ ]` → `- [x]`); leave a step unticked if it failed or you could not run it. This is per feature: only the feature you verified gets ticked, other features' `verify.md` files stay unchecked until you verify them (expected, not a miss). What happens next depends on the workflow tier (the effective tier: the feature's own tier tag if set, else the scope header `**Workflow:**` default):
+Update the scope: if this feature is on the scope (`docs/scope/`) and the verdict is PASS, tick its `Verify it` box and end it with one evidence note: date, what you ran against, the result (e.g. `(2026-01-15: web and API run locally, 6 of 6 ACs met)`). Replace the old note; no logs or secrets. **Also tick, in this feature's `verify.md`, each step you actually ran and that passed** (`- [ ]` → `- [x]`); leave a step unticked if it failed or you could not run it. This is per feature: only the feature you verified gets ticked, other features' `verify.md` files stay unchecked until you verify them (expected, not a miss). What happens next depends on the workflow tier (the effective tier: the feature's own tier tag if set, else the scope header `**Workflow:**` default):
 
 - **On PASS, offer `done`, don't gate it.** If `Verify it` is the feature's last box (`Alpha` tier), suggest marking it `done`: "Verified and passing, mark it `done`, or keep going, your call." On the engineer's go, set `done` and mirror the spec's `**Status**:` line `In Progress` → `Accepted` (surgically; not `In Progress` → flag). If there are later boxes (`Test it` at `Beta`/`GA`), suggest `/test <feature>` as the next step, but the engineer may mark `done` and skip it. An `Assumed` spec does not block `done`; flag it ("owes ratification, `/architect` when you can") and let them decide.
 
-On FAIL or BLOCKED, tick nothing and report the gaps. Advise `/clear` before moving to a new feature (the spec and `verify.md` hold the state, so a fresh session loses nothing and stays cheap).
+On FAIL or BLOCKED, tick nothing, keep earlier ticks and report the gaps. Advise `/clear` before moving to a new feature (the spec and `verify.md` hold the state, so a fresh session loses nothing and stays cheap).
 
 **Confirm the update as a closing gate** (don't skip it): state in the report exactly what you ticked in each file, e.g. "Scope: ticked `Verify it`. Spec: status → `Accepted`." No matching scope row → say so ("no scope row matched `<feature>`"), don't finish silently.
 

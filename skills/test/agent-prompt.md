@@ -28,7 +28,7 @@ You are testing **code that was just changed and is not yet committed**. The sco
 - **Package manager**: PACKAGE_MANAGER
 - **Package root**: PACKAGE_ROOT  (run all commands and resolve paths from here)
 - **Stack / framework**: STACK
-- **Run command**: RUN_COMMAND  (use this exact command)
+- **Run command**: RUN_COMMAND  (use as given unless database safety in `SKILL.md` requires a safe subset or blocking execution)
 - **Run after writing**: RUN_AFTER  (yes = run the suite and iterate; no = write only, then manual instructions)
 
 ## Scope: changed files to test (each tagged with its class)

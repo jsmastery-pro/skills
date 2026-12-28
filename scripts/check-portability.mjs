@@ -26,10 +26,7 @@
 //  8. `allowed-tools` names the subagent tool `Agent`, not the legacy `Task`.
 //  9. A marked contract block duplicated across skills stays byte-identical.
 // 10. No em or en dash in any instruction file or `description` (the skills teach
-//     the no-dash rule, so their own prose follows it).
-// 11. No hyphen in prose. Compounds become simple words (read only, not read-only).
-//     Code, paths, flags, ALL CAPS keywords, and the parsed artifact literals
-//     (in-progress, gap-fill, whole-repo, Follow-up, pre-flight) keep theirs.
+//     the no-dash rule, so their own prose follows it). Hyphenated compounds are fine.
 //
 // Budgets (rule 5) are also reported as utilization on every run, and anything
 // above WARN_AT is called out while it is still passing. See BUDGET POLICY below.
@@ -40,9 +37,13 @@
 // follow the same style rules as everything else.
 
 import { readFileSync, readdirSync, statSync, existsSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, relative, sep } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
-const SKILLS_DIR = new URL('../skills/', import.meta.url).pathname;
+// Native path: a URL pathname keeps `%20` and gains a leading slash on Windows.
+const SKILLS_DIR = fileURLToPath(new URL('../skills', import.meta.url));
+// Read with LF endings, so rules and byte budgets match on every OS and checkout.
+const readText = (path) => readFileSync(path, 'utf8').replaceAll('\r\n', '\n');
 const violations = [];
 const warnings = []; // over WARN_AT but still under budget — visible, not fatal
 const sizes = []; // { rel, words, bytes } per .md file, for the word-count report
@@ -70,6 +71,11 @@ const SUPPORT_MD_OVERRIDES = {
   'architect/internal/design-conversation.md': 29 * 1024, // main-thread design walk; tool discovery split to internal/tool-discovery.md; split by stage if it grows further
 };
 const DESCRIPTION_CHAR_CAP = 400;
+// Keep missing built-in approaches detectable and charge new ones automatically.
+const scopeApproaches = new Set([
+  'facade.md', 'journey.md', 'skateboard.md', 'tracer-bullet.md',
+  ...readdirSync(join(SKILLS_DIR, 'scope/approaches')).filter(name => name.endsWith('.md')),
+]);
 const HOT_PATH_BUDGETS = [
   {
     name: 'architect main full-design path',
@@ -88,12 +94,15 @@ const HOT_PATH_BUDGETS = [
     ],
   },
   {
-    // Plan reads the router + one repo-shape variant + one chosen build-approach
-    // persona (all four personas are ~2.7KB, so facade.md stands in for the set).
+    // A mixed monorepo can read all three routes. Feature overrides can
+    // select every approach in one plan. Count each distinct file once.
     name: 'scope plan path',
     budget: 48 * 1024,
-    required: ['scope/SKILL.md', 'scope/modes/plan.md', 'scope/scope-template.md', 'scope/approaches/facade.md'],
-    oneOf: ['scope/modes/plan-greenfield.md', 'scope/modes/plan-brownfield.md', 'scope/modes/plan-monorepo.md'],
+    required: [
+      'scope/SKILL.md', 'scope/modes/plan.md', 'scope/scope-template.md',
+      'scope/modes/plan-greenfield.md', 'scope/modes/plan-brownfield.md', 'scope/modes/plan-monorepo.md',
+      ...Array.from(scopeApproaches, name => 'scope/approaches/' + name),
+    ],
   },
   {
     name: 'scope replan/add path',
@@ -176,37 +185,9 @@ function frontmatter(text) {
   return m ? m[1] : '';
 }
 
-// Rule 11 helpers. Prose carries no hyphens; code does. Mask every exempt region
-// with spaces (never delete, so byte offsets still map to line numbers), then any
-// hyphenated word left standing is prose and must be rewritten into simple words.
-const MASK = (s) => ' '.repeat(s.length);
-function proseOnly(text) {
-  return text
-    .replace(/```[\s\S]*?```/g, MASK)      // fenced code blocks
-    .replace(/`[^`\n]+`/g, MASK)           // inline code spans
-    .replace(/<!--[\s\S]*?-->/g, MASK)     // html comments (contract markers)
-    .replace(/\]\([^)]*\)/g, MASK)         // markdown link targets
-    .replace(/https?:\/\/\S+/g, MASK)      // bare urls
-    // Frontmatter keys are defined by the Agent Skills spec (`allowed-tools`), so
-    // only the description value is prose. Mask the keys, keep the description.
-    .replace(/^---\n[\s\S]*?\n---/m, (fm) =>
-      fm.split('\n').map((l) => (/^description:/.test(l) ? l : MASK(l))).join('\n')
-    );
-}
-// Named things the skills MATCH ON: values they write into artifacts, phase names,
-// and section headings. Renaming one is a migration across skills, not a copy edit,
-// so these keep their hyphens everywhere, backticked or not.
-//   in-progress, gap-fill, whole-repo  values and phase names other skills read
-//   Follow-up                          a spec section heading
-//   pre-flight                         the named phase every skill runs before it acts
-const PARSED_LITERALS = new Set([
-  'in-progress', 'gap-fill', 'whole-repo', 'Follow-up', 'follow-up', 'pre-flight', 'Pre-flight',
-]);
-const isExemptTerm = (w) => /^[A-Z0-9-]+$/.test(w) || PARSED_LITERALS.has(w);
-
 function check(path) {
-  const rel = path.slice(SKILLS_DIR.length);
-  const text = readFileSync(path, 'utf8');
+  const rel = relative(SKILLS_DIR, path).split(sep).join('/'); // always `/`, the rules match on it
+  const text = readText(path);
   const isSkillMd = rel.endsWith('/SKILL.md');
 
   // Word-count report data (rule 5 companion): track every .md so a size
@@ -263,20 +244,6 @@ function check(path) {
     }
   }
 
-  // Rule 11 — no hyphen in prose. Code, paths, flags, ALL CAPS keywords, and the
-  // parsed artifact literals keep theirs; ordinary compounds become simple words.
-  {
-    const masked = proseOnly(text);
-    const seen = new Set();
-    for (const m of masked.matchAll(/[A-Za-z][A-Za-z0-9]*(?:-[A-Za-z0-9]+)+/g)) {
-      if (isExemptTerm(m[0])) continue;
-      const line = masked.slice(0, m.index).split('\n').length;
-      const key = `${line}:${m[0]}`;
-      if (seen.has(key)) continue;
-      seen.add(key);
-      violations.push(`${rel}:${line}: hyphen in prose \`${m[0]}\` — write it as simple words (code, paths, and flags keep theirs)`);
-    }
-  }
 
   const lines = text.split('\n');
   lines.forEach((line, i) => {
@@ -306,20 +273,20 @@ function check(path) {
   });
 }
 
-walk(SKILLS_DIR.replace(/\/$/, ''));
+walk(SKILLS_DIR);
 
 // Rule 5b — aggregate hot-path budgets. These model the largest combination
 // a normal run should need after router files load their selected references.
 for (const group of HOT_PATH_BUDGETS) {
   let bytes = 0;
   for (const rel of group.required) {
-    bytes += Buffer.byteLength(readFileSync(join(SKILLS_DIR, rel), 'utf8'), 'utf8');
+    bytes += Buffer.byteLength(readText(join(SKILLS_DIR, rel)), 'utf8');
   }
   if (group.oneOf) {
     let largest = 0;
     let largestRel = '';
     for (const rel of group.oneOf) {
-      const size = Buffer.byteLength(readFileSync(join(SKILLS_DIR, rel), 'utf8'), 'utf8');
+      const size = Buffer.byteLength(readText(join(SKILLS_DIR, rel)), 'utf8');
       if (size > largest) {
         largest = size;
         largestRel = rel;
@@ -345,7 +312,7 @@ for (const group of HOT_PATH_BUDGETS) {
 const CONTRACT_BLOCK = /<!-- ([A-Z-]+):START[^>]*-->([\s\S]*?)<!-- \1:END -->/g;
 const contracts = new Map(); // name -> [{ rel, body }]
 for (const s of sizes) {
-  const text = readFileSync(join(SKILLS_DIR, s.rel), 'utf8');
+  const text = readText(join(SKILLS_DIR, s.rel));
   for (const [, name, body] of text.matchAll(CONTRACT_BLOCK)) {
     if (!contracts.has(name)) contracts.set(name, []);
     contracts.get(name).push({ rel: s.rel, body: body.trim() });
@@ -374,7 +341,7 @@ for (const entry of readdirSync(SKILLS_DIR)) {
   if (!existsSync(adapter)) {
     violations.push(`${entry}: missing agents/openai.yaml (OpenAI Codex adapter)`);
   } else {
-    const y = readFileSync(adapter, 'utf8');
+    const y = readText(adapter);
     for (const field of ['interface:', 'display_name:', 'short_description:', 'default_prompt:']) {
       if (!y.includes(field)) violations.push(`${entry}/agents/openai.yaml: missing \`${field.replace(':', '')}\` field`);
     }

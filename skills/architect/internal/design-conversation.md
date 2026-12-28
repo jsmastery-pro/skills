@@ -36,9 +36,9 @@ Infer the framing from the topic + `AGENTS.md` + codebase, don't ask it. State i
 
 - **Mode**: `FEATURE` (new feature) · `ARCHITECTURE` (foundational stack) · `ENHANCEMENT` (changing something that exists) · `CROSS-CUTTING` (a project-wide standard). Infer from the topic and whether the thing exists in code; confirm only if genuinely ambiguous.
 - **Platform**: web · mobile · API/backend · a mix. Infer from the stack in `AGENTS.md`, never assume web; it changes the questions (mobile auth, offline, push differ from web).
-- **Workspace (monorepo)**: if a monorepo (workspaces config, or `apps/*`/`packages/*` manifests), identify which workspace this feature belongs to (topic, path, or the scope row's `Code area`; ask if unclear). Read that workspace's nested `AGENTS.md` for *its* stack (apps often differ; don't assume the root stack). Note the workspace in the spec's Context, and whether the decision is app-specific or repo-wide.
-- **Stack & conventions**: language, framework, DB, community skills, from `AGENTS.md` (the target workspace's in a monorepo). Inferred, never asked.
-- **Constraints**: team size, scale, compliance, from `AGENTS.md` / the product. Ask a per-feature compliance question only when *this* feature touches regulated data (payments, PII, health), never a generic deadline/team menu.
+- **Workspaces**: use the topic, paths and scope code pointers to identify affected workspaces. A feature can span UI, API, workers and services. Check workspace configuration and manifests (e.g. `apps/*`, `packages/*`, `web/package.json` alongside `api/*.csproj`). Ask if ownership remains unclear. Record affected stacks in Context, distinguish workspace, product and repo-wide decisions, and tag build tasks by workspace.
+- **Stack & conventions**: read shared root and applicable nested `AGENTS.md` files. Prefer local conventions in that area. Identify language, framework, database and installed community skills per workspace. Infer missing details from manifests and existing code. Ask only about unresolved decisions, never settled constraints.
+- **Constraints**: team size, scale, compliance, from the selected scope's binding mandates, `AGENTS.md` and product context. Honor settled constraints. Ask a per-feature compliance question only when *this* feature touches regulated data (payments, PII, health), never a generic deadline/team menu.
 
 State it: *"Reading this as a new **FEATURE** on your existing stack (from `AGENTS.md`), web (correct me if not)."* Then begin the staged design conversation.
 
