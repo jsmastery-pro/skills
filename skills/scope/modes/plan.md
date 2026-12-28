@@ -33,7 +33,9 @@ Present four principles in a decision panel. Recommend one with a product-specif
 - **Facade** for quick demos: clickable UI on placeholder data, wired later. Explicitly prototype grade.
 - **Journey** when the funnel or experience is central: finish one full user path per phase.
 
-Record `**Build approach:** <name> (<one-line principle>)` as project default. Read only the selected persona (`approaches/tracer-bullet.md`, `approaches/skateboard.md`, `approaches/facade.md` or `approaches/journey.md`). Adopt its role and worked example for Steps 4 and 5: slice shape, first deliverable, real vs deferred behavior and sequence. Read additional personas only for chosen feature overrides, once each per plan. Apply each override only to its tagged feature.
+Record `**Build approach:** <name> (<one-line principle>)` as project default.
+
+**Before Step 4, read the selected persona file** (`approaches/tracer-bullet.md`, `approaches/skateboard.md`, `approaches/facade.md` or `approaches/journey.md`). Adopt its role and worked example for Steps 4 and 5: slice shape, first deliverable, real vs deferred behavior and sequence. Read additional personas only for chosen feature overrides, once each per plan. Apply each override only to its tagged feature.
 
 ### Step 4: Foundations first
 
