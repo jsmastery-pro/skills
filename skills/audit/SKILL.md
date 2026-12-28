@@ -14,95 +14,118 @@ Write everything this skill produces, files and messages alike, in plain simple 
 
 The context bootstrapper: writes the `AGENTS.md` files every later skill and AI tool reads.
 
-- Greenfield (no code yet): ask for coding standards, seed root `AGENTS.md` from the answers plus the build approach (name and one line principle) from the scope header if `/scope` set one. Runs after the project is scaffolded with its chosen stack (`/scope` → `/architect` decides the stack → scaffold → `/audit`); earlier is premature.
-- Brownfield, undocumented (code, no `AGENTS.md`): scan the whole project, write root `AGENTS.md` and nested `<area>/AGENTS.md` files, judging what is global (root) vs area specific (nested).
-- Brownfield, partially documented: check existing root and nested docs against the whole codebase; add only what is missing (new global facts, nested docs for undocumented areas); never clobber curated content.
+It asks for standards on new work, scans what is established, and proposes only what is missing where docs exist. In a mixed repo each workspace gets what its own state calls for. A new project runs it after the scaffold (`/scope` → `/architect` decides the stack → scaffold → `/audit`); earlier is premature.
 
-Does not create specs (/architect owns those), maintain files after changes (/sync owns that), or write the feature scope (/scope owns `docs/scope/`).
+Never creates specs or makes an architecture decision (/architect), installs or configures project tooling (/develop tooling) or a test runner (/test), maintains files after changes (/sync), or edits scope or spec files (/scope, /architect). An open question that is really architecture (an ORM, a message broker, controllers vs minimal APIs, a hosting provider) goes in the report as `/architect <decision>`, never settled here.
 
 ## Context file convention (AGENTS.md is canonical)
 
-Durable context lives in the tool agnostic `AGENTS.md` (root and nested); every agent (Codex, Cursor, Claude Code, and others) reads it. `CLAUDE.md` is only a one line pointer whose entire body imports the sibling `AGENTS.md` via Claude Code's `@` import (exact pointer body in `agent-prompt.md`); content is never duplicated across the two.
+Durable context lives in `AGENTS.md` (root and nested), read by every agent. `CLAUDE.md` only imports its sibling (exact body in `agent-prompt.md`); never put content in both. Root stays short and global.
 
-- Write knowledge into `AGENTS.md`. Create it when missing. Never overwrite an existing `AGENTS.md` (it may be user or tool authored); gap fill conservatively, with permission.
-- Migrate legacy content: a `CLAUDE.md` with content but no `AGENTS.md` → ask permission, move its content into a new `AGENTS.md`, replace `CLAUDE.md` with the pointer. Never silently discard curated content.
-- Root stays short and global; nested `AGENTS.md` only for meaningful areas with real conventions (same root/nested rules as previously applied to `CLAUDE.md`).
+## Who approves a write (every phase)
 
-## Scope
+| Write | Rule |
+|---|---|
+| Root `AGENTS.md` missing | Phase 1: create once the standards are answered. Phase 2: create, no questions. |
+| Nested `AGENTS.md` missing | Phase 1 or 2, or the area the engineer named: create. Phase 4, also right after a migration: propose first. |
+| `CLAUDE.md` pointer missing | Goes with its `AGENTS.md`: created beside a new one, proposed beside one that existed. |
+| Any line in a context file that existed before this run, root pointers included | Propose, write only on `Add them now`. |
+| A `CLAUDE.md` that already exists | Per `Legacy CLAUDE.md`, which wins over the rows above. |
+| A line the code, spec or scope contradicts | Report it, never edit it. |
 
-An area path argument (e.g. `auth`, `src/payments`) triggers Phase 3. With no argument, the `Pre-flight` signals below route to Phase 0 (ambiguous: ask new vs existing), Phase 1 (greenfield: ask standards, seed root), Phase 2 (established, no root AGENTS.md: whole-repo scan), or Phase 4 (root AGENTS.md exists: gap-fill). A legacy `CLAUDE.md` with content but no `AGENTS.md` is migrated, then treated as Phase 4.
+The phase decides, never maturity: a `new` workspace adds questions, not permission to write.
 
-## Acts vs asks
+Group everything needing approval into one proposal, one panel, asked before any of it is written: "I found things missing from your context files. What should I do?" 1. `Add them now` (recommended): apply exactly the listed additions. 2. `Show me the diff`: print each file and exact text, write nothing, then ask again with `Add them now` / `Skip`. 3. `Skip for now`: write none of it. Declined text goes nowhere else, and no answer is not approval. In Phase 3, if the named area's new files are already written, say so and that `Skip` only leaves out the listed changes.
 
-Phase 1 asks coding standards questions via MCQ before creating root AGENTS.md. Phase 2 acts immediately, no questions; it writes root and the nested docs it judges warranted. Phases 3 and 4 act to explore but ask permission before modifying an existing root AGENTS.md or migrating a legacy CLAUDE.md; Phase 4 reports nested doc creation for undocumented areas first, then applies on confirmation.
-
-## Artifact ownership
-
-The `AGENTS.md` files hold the content: create root if missing (Phase 1, 2) and `<area>/AGENTS.md` if missing and warranted, by judgment (Phase 2, 3, 4); when one exists, gap-fill or propose additions with permission; never overwrite. The `CLAUDE.md` files are pointers only (root and area), created if missing; a legacy one with content is migrated into `AGENTS.md` with permission. When creating a nested `AGENTS.md`, add exactly one pointer line to root `AGENTS.md` under `## Context files`: `- [<area>/AGENTS.md](<area>/AGENTS.md) (<one-line description>)`. Never one per subfolder, only where distinct conventions exist.
+The "Drafted by /audit" stamp shows who wrote a file, it never permits overwriting it. Before adding any line, pointer or section, check it is not already there in other words. Nothing missing or contradicted → write nothing and say the docs are current.
 
 ## Portability (any OS, any agent)
 
-- Commands: `git` is the only required CLI, same on every OS. Other shell snippets (file counts, `find`, `[ -f ]`) are POSIX reference, not literal scripts; use your agent's cross platform file tools (search/glob, read, write) to list, count, and check existence.
-- Bundled files live in this skill's folder: `agent-prompt.md`, the phase mode files (`modes/*.md`), and the pattern presets (`patterns/*.md`). Resolve the folder to an absolute path. Read the matching phase mode file when routing, then `agent-prompt.md` plus the SELECTED pattern preset at write time. Its ALL_CAPS placeholders (PHASE, AREA, ADDITIONAL_STANDARDS, MONOREPO_OR_NO, INSTALLED_SKILLS, DECLINED_TOOLS, and so on) are the inputs you gathered in pre-flight and the question rounds; apply each as you read.
-- No interactive question support? Ask any multiple choice question as plain text with the same options.
+- `git` is the only required CLI. Everything else (`node`, `npx`, an SDK, subagents, a picker) is optional: missing → use the fallback, never ask the engineer to install it for `/audit`. List, search and check files with your agent's own file tools.
+- Bundled files live in this skill's folder: `agent-prompt.md`, `modes/*.md`, `patterns/*.md`. Resolve the folder to an absolute path. Read the mode file when routing, `agent-prompt.md` and any SELECTED preset only at write time.
+- No question picker? Ask the same options as plain text and wait for the answer.
 
 ## Execution
 
-The main thread does the writing in every phase; it never hands `AGENTS.md` writing to a subagent. The only subagent is a read only `scout` (cheapest model, Claude Code: `haiku`, never the session model), spawned only for a large scan; it returns a compact map the main thread writes from. A small scaffold or single area needs no scout; read it directly. Right before writing, read `agent-prompt.md` (persona, per phase instructions, templates) plus, in Phase 1, the selected pattern preset; then write following it. Read `agent-prompt.md` only at write time, not during `pre-flight`.
+The main thread asks every question and writes every file. For a large scan only, hand the reading to a read only `scout` (cheapest model, Claude Code: `haiku`, never the session model) that returns a compact map; brief it with the skip and secret rules below. No `scout` type → any read only subagent with that brief; no subagents → read directly, sampling. Never report a scan that did not run.
 
 ### `Pre-flight` (main thread does this before anything else)
 
-Gather several signals (a file count alone misleads: a scaffold inflates it, an unfamiliar language zeroes it):
+**Area argument.** Check the path first. Not there → say "Path `<area>` not found. Check the path and try again." and stop: no scan, no questions, no writes.
 
-1. Context files: root AGENTS.md present → `ROOT_EXISTS`; a CLAUDE.md with content only → `ROOT_LEGACY`; neither → `ROOT_MISSING`.
-2. Source count across common ecosystems (extensions like `.ts/.tsx/.js/.jsx/.py/.go/.rs/.java/.rb/.swift/.kt/.php/.cs/.dart/.ex/.exs/.scala/.c/.cpp/.h/.lua/.clj`), excluding vendored/generated dirs (`node_modules`, `.git`, `dist`, `build`) and config files (`*.config.*`).
-3. Established signals: `git log --oneline` for commit history depth; a real manifest (`package.json`, `pyproject.toml`, `go.mod`, `Cargo.toml`, `composer.json`, `*.csproj`, `pubspec.yaml`, `mix.exs`, `Gemfile`).
-4. Monorepo signal: workspace markers (`pnpm-workspace.yaml`, `turbo.json`, a `"workspaces"` field in `package.json`) or any `apps/*/package.json` / `packages/*/package.json` near the root.
-5. **Workflow setup signal (`WORKFLOW_SETUP`)**: root AGENTS.md is MISSING while the workflow has already decided the stack, i.e. a `docs/specs/` architecture spec exists (a `## Proposed stack` section), and/or `docs/scope/` has a "Stack and architecture" (or similar foundational scaffold) feature. This is the intended greenfield order (`/scope` → `/architect` decides the stack → `/develop` scaffolds it → `/audit`): freshly scaffolded, still needs coding standards captured. When it fires, the manifest and scaffold source that now exist are the scaffold, not a existing codebase.
+**What to skip.** Vendored and generated output never counts as code, evidence or an area: `node_modules`, `.git`, `.next`, `dist`, `build`, `.vs`, `TestResults`, and `bin` / `obj` beside a .NET project. In a git repo, `git ls-files --cached --others --exclude-standard` gives the real files. A folder with one of those names holding tracked, hand written source is source, so keep it.
 
-Pick the phase. The order of checks matters: the workflow setup signal outranks the raw code count, because a fresh scaffold has a manifest and source files yet is still greenfield.
+**Secrets.** Config is read for its shape, never its values. For `.env*`, `appsettings*.json`, `NuGet.config`, `.npmrc`, local settings, CI and compose files: prefer a template (`.env.example`) or search for key names only. Leave these files out of any bulk read, and mask values when you must read one (CI steps, say). Never open a private key or certificate. Write key names (`ConnectionStrings:Default`), never a value, not even a shortened one, into a file, proposal, diff, report, subagent brief or search query. A real looking secret in a tracked file → name the file and key in the report.
+
+Context files can hold secrets too. Before opening or handing over an existing `CLAUDE.md` or `AGENTS.md`, search it for credential assignments, token prefixes, URLs with a password and private key headers, printing only line numbers and key names (match up to the `=` or `:`, never the value), then read around the hits. A bare name or obvious placeholder is not a secret; cannot tell without printing it → treat it as one.
+
+**Signals.** Gather:
+
+1. Context files: root `AGENTS.md` present → `ROOT_EXISTS`; only a `CLAUDE.md` with its own content and no import → `ROOT_LEGACY`; anything else → `ROOT_MISSING`. List nested ones too.
+2. Workspaces and areas (below), from manifests and entry points: `package.json`, `*.sln` / `*.slnx` / `*.csproj` / `*.fsproj`, `pyproject.toml`, `go.mod`, `Cargo.toml`, `composer.json`, `pubspec.yaml`, `mix.exs`, `Gemfile`, `pom.xml` / `build.gradle*`, and others you recognise. No manifest → source files in any language.
+3. Governing records (below).
+4. Maturity of each workspace (below).
+
+**Workspaces and areas.** A workspace is something developed on its own: it runs (web app, API, worker, CLI) or is a shared package other workspaces consume through a manifest of its own.
+- JavaScript: each member of `pnpm-workspace.yaml`, `turbo.json`, `nx.json` or a `workspaces` field (usually `apps/*`, `packages/*`), plus any app folder with its own `package.json`, marker or not.
+- .NET: a solution is one workspace. Its class libraries, layers and test projects are internal, joined by `ProjectReference`. A second runnable project (Web or Worker SDK, or `OutputType` `Exe`) inside it is its own area only when it has different commands, runtime needs or rules to record.
+- Any folder names and any mix of languages count. One workspace at the repo root → a single project, no nested stub.
+- Several frameworks, services, manifests or solutions do not mean several products. Independent products are what the scope index lists, or what the engineer says.
+
+**Governing records.** Base: `.workflow/` when it exists or `docs/` is a published docs site, else `docs/`; follow whichever already holds the records.
+- Scope: `<base>/scope/scope.md`, or `index.md` (one product split into epics, or a map to `<base>/scope/<product>/`, `_root/` for shared repo work, or older per workspace folders). Pick the product by the engineer's words, then the `code in` pointers, then paths. Still unclear → ask. Take its `**Build approach:**` and `**Constraints:**`. A constraint is a mandate; a preference in the prose is not.
+- Stack spec: the one linked from that scope's stack feature, else in the matching folder (`<base>/specs/`, `<base>/specs/<product>/`) one with `## Proposed stack`. A folder spec → its `index.md`, plus the one child that covers this workspace. `Superseded by` → follow to the replacement. Never use another product's spec because the heading matches.
+- Status tracks the build, not agreement: a scope linked spec is settled even while `Proposed`; `Assumed` is in use but note it still needs `/architect` to ratify; an unlinked `Proposed` draft is not settled, so confirm it.
+
+**Maturity, per workspace.** Judge what is implemented, ignoring what the stack's template generates (starter page, counter, `WeatherForecast`, a worker that only logs):
+- `established`: real product behavior exists (domain rules, business endpoints or screens, persistence, integrations, tests of them).
+- `new`: empty, or only template output and configuration.
+- `unclear`: the evidence truly conflicts.
+
+A manifest, spec, scope row, file count or commit count alone decides nothing: a spec beside real features is still `established`, a one commit import can be too, and a scaffold with many files is still `new`.
+
+**Pick the phase**, first match wins:
 
 | Condition | Phase |
 |---|---|
-| Area path given as argument | Phase 3 |
-| `ROOT_EXISTS` (or `ROOT_LEGACY` after migration) | Phase 4 |
-| `ROOT_MISSING` and `WORKFLOW_SETUP` (stack spec and/or scope stack feature) | **Phase 1**, even though a manifest and scaffold source now exist. Ask the coding standards; seed root from the spec's stack. Never treat a just scaffolded workflow project as brownfield. |
-| `ROOT_MISSING`, no `WORKFLOW_SETUP`, no source files AND no manifest | Phase 1 |
-| `ROOT_MISSING`, no `WORKFLOW_SETUP`, has code (source ≥ 10 or a manifest), ≥ 2 commits and clearly real feature code (not just scaffold) | Phase 2, any language |
-| `ROOT_MISSING`, no `WORKFLOW_SETUP`, has code but it looks like untouched scaffold, or ≤ 1 commit, or you can't tell greenfield from brownfield | Phase 0, ask |
+| Area path given as argument | Phase 3 → `modes/area.md` |
+| `ROOT_EXISTS` (or `ROOT_LEGACY`, handled first) | Phase 4 → `modes/gapfill.md` |
+| Any workspace `unclear` | Phase 0 below, for that workspace only |
+| At least one workspace `established` | Phase 2 → `modes/whole-repo.md` |
+| Everything `new` | Phase 1 → `modes/greenfield.md` |
 
-Why this order: a fresh scaffold has a manifest and starter files but is still greenfield, so a raw code count alone would misread it as brownfield and skip the standards questions; the workflow setup signal catches that and routes to greenfield. Truly brownfield (Phase 2) means real feature code, real history, and no workflow setup in progress. Anything ambiguous falls to Phase 0; never default a maybe greenfield project to brownfield.
+**New workspace beside established ones.** In Phase 2, 3 or 4, when a workspace in play is `new` and its standards are not recorded, also read `modes/greenfield.md` and ask its questions for that workspace only. Another workspace's rules are never copied in as its defaults.
 
-Monorepo (`MONOREPO=yes`): root plus a light stub per workspace, deepen on demand. Each workspace (`apps/*`, `packages/*`) is a first class area; its primary doc lives at the workspace root (`packages/api/AGENTS.md`), never buried deeper. A whole-repo run does not deep scan every workspace; write the repo root `AGENTS.md` (monorepo wide tooling, shared conventions) plus a light stub per workspace from its manifest, no code scan, with root pointers. The full conventions/gotchas/key files scan happens when the engineer runs `/audit packages/api` (Phase 3) or first builds there. A spot inside a workspace that warrants its own doc (`packages/ui/src/mdx/`) gets one in addition to the workspace root doc, linked from it. A doc already buried in a workspace with no workspace root doc: ask: "`packages/ui` has a context file at `src/mdx/` but none at its root. Move it up to `packages/ui/AGENTS.md`, or keep it as a nested doc under a new `packages/ui/AGENTS.md`?" On move: relocate it to the workspace root. On keep nested: create the workspace root `AGENTS.md` AND keep the deep one, linked from root. Migrate legacy `CLAUDE.md` content per the convention above. Apply `MONOREPO=yes` plus the workspace list as you write.
+Read only the mode files that apply. `modes/tool-skills.md` is read for new workspaces and Phase 2.
 
-Legacy migration (any phase): on `ROOT_LEGACY`, before proceeding ask permission: "I found a `CLAUDE.md` with project context but no `AGENTS.md`. I'll move its content into a new `AGENTS.md` (so all tools read it) and replace `CLAUDE.md` with a pointer. Proceed?" On yes: copy the content verbatim into `AGENTS.md`, then replace `CLAUDE.md` with the pointer; `AGENTS.md` now exists, so continue as Phase 4 (gap-fill). On no: leave both untouched and continue without migrating. Same for any nested `<area>/CLAUDE.md`.
+### Phase 0: Classify (only when `unclear`)
 
-### Route to the selected phase
-
-Phase 0 (ambiguous) is handled inline below. For Phases 1 to 4, read only the matching mode file, then follow it:
-
-- Phase 1 (greenfield setup) → `modes/greenfield.md`
-- Phase 2 (whole-repo scan) → `modes/whole-repo.md`
-- Phase 3 (area scan) → `modes/area.md`
-- Phase 4 (gap-fill) → `modes/gapfill.md`
-
-Do not read the other mode files. The greenfield and whole-repo modes additionally read `modes/tool-skills.md` for the Agent Skills / MCP sweep (skip it for area and gap-fill runs).
-
-### Phase 0: Classify (only when `pre-flight` is ambiguous)
-
-Don't guess. Ask once via your agent's interactive option picker (`AskUserQuestion` on Claude Code), or plain text with the same options. Mark one option `(recommended)` by whichever signal is stronger (a scaffold like tree with a manifest but little history leans New; real feature code and deep history leans Existing), and the picker adds a free text custom slot last:
-- question: "I can't tell if this is a new project or an existing codebase (<state why: e.g. 'a manifest exists but I see no source in a language I recognise', or 'files look like untouched scaffolding'>). Which is it?"
+Ask once, marking `(recommended)` by the stronger signal:
+- question: "I can't tell if <this project, or the workspace> is new or already established (<the conflicting evidence>). Which is it?"
 - header: "Project state"
-- options: 1. `New project`, "I'll ask for your coding standards and seed the context." → Phase 1 (read the manifest/scaffold for the stack; still ask standards). 2. `Existing codebase`, "I'll scan what's here and document it." → Phase 2.
+- options: 1. `New project`, "I'll ask for your coding standards and seed the context." → `new`. 2. `Existing codebase`, "I'll scan what's here and document it." → `established`. Then use the table.
+
+### Legacy CLAUDE.md (any phase, root or nested)
+
+A pointer is a real import, `@AGENTS.md` or `@./AGENTS.md` in the text (or a symlink to `AGENTS.md`). A Markdown link, a mention or a code example is not one. First match wins:
+
+- Has the import → leave the file alone, its own lines included. Target missing → a broken pointer: create or propose that `AGENTS.md` per the table.
+- `AGENTS.md` exists, no import → change neither. Ask: `Add the import, keep everything` (recommended: put `@AGENTS.md` at the top of `CLAUDE.md`) · `Leave both`.
+- No `AGENTS.md`, and only a link or mention here → create or propose `AGENTS.md` per the table, and propose the import.
+- No `AGENTS.md`, content with a suspected secret → do not migrate. Name the file and key, say a move would copy the secret, and ask: `Leave it as it is` (recommended: move the secret out, then run `/audit` again) · `Move everything except <key names>` (those values are dropped, so save them first). A yes to an ordinary migration never covers this.
+- No `AGENTS.md`, other content → ask: "I found a `CLAUDE.md` with project context but no `AGENTS.md`. I'll move its content there, so all tools read it, and replace `CLAUDE.md` with a pointer. Proceed?" Yes → copy it verbatim and write the pointer. After a root migration continue as Phase 4, or Phase 3 when an area was named.
+
+Left as it is, or no answer → keep it unchanged, read it as that folder's doc, create no `AGENTS.md` beside it, and put what you would have added in the report. The rest of the audit goes on.
 
 ### After all phases
 
-If no `AGENTS.md` was written when it should have been (the file is missing/empty), report the failure and do it again; don't relay success it didn't produce. Otherwise relay the report: what was discovered (2 to 4 bullets), what was written (file paths), what was proposed or skipped (if existing files were found).
+If a file you were cleared to write is missing or empty, say so and write it again. One that was skipped, declined or blocked stays that way. Then relay the report from `agent-prompt.md`.
 
-## Pattern presets
+**Next step** (a suggestion, never a gate). Read the product's scope and `## Tooling` as now written, at root and in every workspace. First match wins:
 
-See `patterns/` for the four coding style presets used in Phase 1 (greenfield mode).
+1. Project tooling marked `install` → `/develop tooling`, naming the workspaces. No scaffold yet → that first. A test runner never counts.
+2. Tooling still open (`undecided`, expected by the scope but never decided, or decided but not written because it was declined or blocked) → name it, then the first scope step that does not depend on it.
+3. Nothing to install, but the scope's audit or tooling box is still open → `/scope` to reconcile it. Say what is configured, deferred or declined.
+4. Otherwise → the scope's next unticked box. No scope → `/scope` to plan, or `/develop <change>` for a single change.
 
-## Writing guide
-
-See `agent-prompt.md` (the main thread reads it at write time; its per phase instructions and `AGENTS.md` templates).
+`configured` means found in the repo, not run or verified.
