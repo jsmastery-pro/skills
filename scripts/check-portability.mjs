@@ -66,10 +66,7 @@ const WARN_AT = 0.9;
 const SKILL_BYTE_BUDGET = 32 * 1024;
 const SKILL_BYTE_OVERRIDES = {};
 const SUPPORT_MD_BYTE_BUDGET = 24 * 1024;
-const SUPPORT_MD_OVERRIDES = {
-  'architect/agent-prompt.md': 32 * 1024, // common spec writer prompt; ratchet down after more common-rule trimming
-  'architect/internal/design-conversation.md': 29 * 1024, // main-thread design walk; tool discovery split to internal/tool-discovery.md; split by stage if it grows further
-};
+const SUPPORT_MD_OVERRIDES = {};
 const DESCRIPTION_CHAR_CAP = 400;
 // Keep missing built-in approaches detectable and charge new ones automatically.
 const scopeApproaches = new Set([
@@ -78,12 +75,20 @@ const scopeApproaches = new Set([
 ]);
 const HOT_PATH_BUDGETS = [
   {
+    // What the main thread reads to talk: router, interview, tool offer, then the
+    // completion flow. `tool-discovery.md` is conditional (a new tool was chosen),
+    // but a greenfield stack decision always reads it, so it counts here.
     name: 'architect main full-design path',
     budget: 72 * 1024,
-    required: ['architect/SKILL.md', 'architect/internal/design-conversation.md', 'architect/internal/after-subagent.md'],
+    required: [
+      'architect/SKILL.md', 'architect/internal/design-conversation.md',
+      'architect/internal/tool-discovery.md', 'architect/internal/after-subagent.md',
+    ],
   },
   {
-    name: 'architect subagent write path',
+    // What the main thread adds at write time. No subagent writes the spec, so
+    // this lands on top of the path above; CUMULATIVE_PATHS reports the sum.
+    name: 'architect write phase (main thread)',
     budget: 56 * 1024,
     required: ['architect/agent-prompt.md', 'architect/spec-template.md'],
     oneOf: [
@@ -180,6 +185,18 @@ const HOT_PATH_BUDGETS = [
       'develop/checklist.md',
     ],
     oneOf: ['develop/ui/mcp.md', 'develop/ui/image.md', 'develop/ui/existing.md', 'develop/ui/generate.md'],
+  },
+];
+
+// Everything one run loads into one context, across its phases. Reported, never
+// enforced: the phase budgets above already cap each part, and a second ceiling
+// over the same files would only fail twice. Each group is a HOT_PATH_BUDGETS
+// name; a file in several groups counts once. Reads done inside a subagent do
+// not belong here, they never reach the main thread.
+const CUMULATIVE_PATHS = [
+  {
+    name: 'architect full create run (main thread)',
+    groups: ['architect main full-design path', 'architect write phase (main thread)'],
   },
 ];
 
@@ -290,6 +307,7 @@ walk(SKILLS_DIR);
 // a normal run should need after router files load their selected references.
 for (const group of HOT_PATH_BUDGETS) {
   let bytes = 0;
+  group.files = [...group.required];
   for (const rel of group.required) {
     bytes += Buffer.byteLength(readText(join(SKILLS_DIR, rel)), 'utf8');
   }
@@ -304,6 +322,7 @@ for (const group of HOT_PATH_BUDGETS) {
       }
     }
     bytes += largest;
+    group.files.push(largestRel);
     group.detail = ` (largest optional: ${largestRel})`;
   }
   group.bytes = bytes;
@@ -391,6 +410,13 @@ for (const g of HOT_PATH_BUDGETS) {
   console.log(
     `  ${g.name.padEnd(hpPad)}  ${String(g.bytes).padStart(6)} / ${String(g.budget).padStart(6)}  ${pct.toFixed(1).padStart(5)}%${flag}`
   );
+}
+
+console.log('\nCumulative reads across phases (reported only, no budget):');
+for (const { name, groups } of CUMULATIVE_PATHS) {
+  const files = new Set(groups.flatMap(g => HOT_PATH_BUDGETS.find(h => h.name === g).files));
+  const bytes = [...files].reduce((sum, rel) => sum + Buffer.byteLength(readText(join(SKILLS_DIR, rel)), 'utf8'), 0);
+  console.log(`  ${name}  ${bytes} bytes in ${files.size} files`);
 }
 
 if (warnings.length) {
