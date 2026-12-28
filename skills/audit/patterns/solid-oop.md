@@ -5,13 +5,12 @@
 
 ## Conventions
 
-- **Single Responsibility**: each class has one reason to change. Split classes that do more than one job.
-- **Open/Closed**: classes are open for extension, closed for modification. Add behaviour via new classes or composition, not by editing existing ones.
-- **Liskov Substitution**: subclasses must be substitutable for their base class without changing program correctness. Prefer composition over deep inheritance.
+- **Single Responsibility**: each class has one reason to change. Split a class when it has a second one, not because it reached a line count.
+- **Open/Closed**: where behaviour really varies, add it through new classes or composition. Do not build extension points nothing uses yet.
+- **Liskov Substitution**: subclasses must be substitutable for their base class without changing program correctness.
 - **Interface Segregation**: prefer small, focused interfaces over large ones. Callers depend only on methods they use.
-- **Dependency Inversion**: high level modules depend on abstractions, not concretions. Wire dependencies at the composition root via constructor injection.
-- No service locator or global registry. Dependencies are explicit in constructors.
-- Classes are small (aim for under 200 lines). If a class grows beyond that, look for a responsibility to extract.
+- **Dependency Inversion**: high level modules depend on abstractions at real boundaries (I/O, external services, several implementations). A class with one implementation and no boundary needs no interface.
+- Wire dependencies at the composition root via constructor injection, with the framework's own container where it has one. No service locator or global registry.
 - Favour composition over inheritance beyond one level deep.
 - Name classes after what they do, not what they extend (`UserRepository`, not `AbstractBaseUserImpl`).
 - Tests inject fakes or stubs via constructor. No patching of globals or module internals.

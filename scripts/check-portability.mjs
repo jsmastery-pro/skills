@@ -126,8 +126,9 @@ const HOT_PATH_BUDGETS = [
     oneOf: ['develop/ui/mcp.md', 'develop/ui/image.md', 'develop/ui/existing.md', 'develop/ui/generate.md'],
   },
   {
-    // Worst-case main-thread read: router + the tool-skills sweep (greenfield/
-    // whole-repo only) + the largest single phase mode file.
+    // Worst-case main-thread read: router + the tool-skills sweep + the
+    // greenfield questions + the largest other mode. A new workspace inside an
+    // established repo reads greenfield.md on top of the mode it is in.
     //
     // Raised 25K -> 26K when the Agent Skill and MCP consent gate landed in
     // `modes/tool-skills.md`. That gate is required behaviour (nothing may be
@@ -135,8 +136,8 @@ const HOT_PATH_BUDGETS = [
     // Paid for partly by trimming the duplicated Portability block in SKILL.md.
     name: 'audit phase path',
     budget: 26 * 1024,
-    required: ['audit/SKILL.md', 'audit/modes/tool-skills.md'],
-    oneOf: ['audit/modes/greenfield.md', 'audit/modes/whole-repo.md', 'audit/modes/area.md', 'audit/modes/gapfill.md'],
+    required: ['audit/SKILL.md', 'audit/modes/tool-skills.md', 'audit/modes/greenfield.md'],
+    oneOf: ['audit/modes/whole-repo.md', 'audit/modes/area.md', 'audit/modes/gapfill.md'],
   },
   {
     // First-run setup path reads the router spine plus modes/setup.md; the
