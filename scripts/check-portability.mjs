@@ -126,7 +126,7 @@ const HOT_PATH_BUDGETS = [
     oneOf: ['develop/ui/mcp.md', 'develop/ui/image.md', 'develop/ui/existing.md', 'develop/ui/generate.md'],
   },
   {
-    // Worst-case main-thread read: router + the tool-skills sweep + the
+    // Main-thread read for one mode: router + the tool-skills sweep + the
     // greenfield questions + the largest other mode. A new workspace inside an
     // established repo reads greenfield.md on top of the mode it is in.
     //
@@ -138,6 +138,16 @@ const HOT_PATH_BUDGETS = [
     budget: 26 * 1024,
     required: ['audit/SKILL.md', 'audit/modes/tool-skills.md', 'audit/modes/greenfield.md'],
     oneOf: ['audit/modes/whole-repo.md', 'audit/modes/area.md', 'audit/modes/gapfill.md'],
+  },
+  {
+    // `/audit <area>` with no root context runs whole-repo first, then the area.
+    // A new workspace adds greenfield.md, so these modes load together.
+    name: 'audit area path without root context',
+    budget: 26 * 1024,
+    required: [
+      'audit/SKILL.md', 'audit/modes/tool-skills.md', 'audit/modes/greenfield.md',
+      'audit/modes/area.md', 'audit/modes/whole-repo.md',
+    ],
   },
   {
     // First-run setup path reads the router spine plus modes/setup.md; the

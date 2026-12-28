@@ -14,10 +14,7 @@ Write everything this skill produces, files and messages alike, in plain simple 
 
 The context bootstrapper: writes the `AGENTS.md` files every later skill and AI tool reads.
 
-- **New project** (nothing built, or a fresh scaffold): ask for standards and tooling, seed the files from the answers. Runs after the scaffold (`/scope` → `/architect` decides the stack → scaffold → `/audit`); earlier is premature.
-- **Established, undocumented**: scan it, write root and the nested files that are warranted.
-- **Partially documented**: propose only what is missing.
-- **Mixed** (an established app beside a new one): each workspace gets the treatment its own state calls for.
+It asks for standards on new work, scans what is established, and proposes only what is missing where docs exist. In a mixed repo each workspace gets what its own state calls for. A new project runs it after the scaffold (`/scope` → `/architect` decides the stack → scaffold → `/audit`); earlier is premature.
 
 Never creates specs or makes an architecture decision (/architect), installs or configures project tooling (/develop tooling) or a test runner (/test), maintains files after changes (/sync), or edits scope or spec files (/scope, /architect). An open question that is really architecture (an ORM, a message broker, controllers vs minimal APIs, a hosting provider) goes in the report as `/architect <decision>`, never settled here.
 

@@ -1,6 +1,6 @@
 # Audit Mode: new project or new workspace (Phase 1)
 
-Trigger: every workspace is `new` (a stack spec, manifest and scaffold source may exist, that is the scaffold), or one `new` workspace inside another phase. In that second case ask for that workspace only, and the other phase still decides what may be written.
+Trigger: every workspace is `new`, or one `new` workspace inside another phase. In that second case ask for that workspace only, and the other phase still decides what may be written.
 
 ## Step 1: Work out what is still open
 
@@ -12,7 +12,7 @@ Read, in this order: the scaffold (manifests, config, installed tools, scripts, 
 
 ## Step 2: Ask
 
-**Architecture style** (per workspace; skip when a spec or `AGENTS.md` settles it): `Follow the current structure, no preset` · `Add preset principles`. On the second, a multi select of all four: Clean Architecture (`patterns/clean-architecture.md`), Functional (`patterns/functional.md`), Domain Driven Design (`patterns/domain-driven.md`), SOLID OOP (`patterns/solid-oop.md`). Do not read the files yet. They can be combined; where two picks conflict for this workspace (a class per behavior vs plain functions), ask which wins. A choice governs only the workspace it was asked for: a backend preset never shapes frontend components.
+**Architecture style** (per workspace; skip when a spec or `AGENTS.md` settles it): `Follow the current structure, no preset` · `Add preset principles`. On the second, a multi select of all four: Clean Architecture (`patterns/clean-architecture.md`), Functional (`patterns/functional.md`), Domain Driven Design (`patterns/domain-driven.md`), SOLID OOP (`patterns/solid-oop.md`). They can be combined; where two picks conflict for this workspace (a class per behavior vs plain functions), ask which wins. A choice governs only the workspace it was asked for: a backend preset never shapes frontend components.
 
 **Any stack:**
 - Type strictness, only where the language checks types and its config leaves it open: `strict` · `gradual` (strict for new code) · `loose`, in that language's terms (below).
