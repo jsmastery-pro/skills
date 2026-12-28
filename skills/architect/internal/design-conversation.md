@@ -2,139 +2,137 @@
 
 ### Scope validation (before Framing)
 
-Run these two checks in order; Check B before Check A.
+Run these two checks in order.
 
-**Check B: "Already built" detection (runs first)**
+**Check 1: Is this a decision to document, or something to design?** Judge by what the request asks for, not by phrases. "We use", "we chose" or "already using" usually just describes the stack.
 
-Scan the topic for phrases signalling an existing decision: "I built", "we built", "we're using", "we use", "I use", "we chose", "I chose", "already using", "already built", "just document", "document the decision we made", "decided to use", "we went with", "we're on".
+- "We use ASP.NET Core and React. Design employee leave requests." → a new feature on an existing stack. Carry on to Check 2.
+- "We already built our auth. Document why we chose it." → the subject itself is built and the ask is to record it. Documentation path.
+- Truly unclear → ask: **Document it (write the spec from what you tell me)** · **Go through the full design process**, recommending the one the wording leans to.
 
-If found, before anything else present a decision panel (plain text options where the agent has no picker): "This sounds like an existing decision you want to *document* rather than explore from scratch.", options: **Document it (write the spec from what you tell me) (recommended)** · **Go through the full design process**.
+Documentation path:
+1. Ask, as free text and worded for what they built: the **alternatives** they considered, the **main reason** they chose this one, and the **tradeoffs** they accept. Add any other angle with load bearing reasoning. Wait for the answers.
+2. Skip the staged conversation. Infer the framing, read the code to verify and supplement their account (a `scout` for a lot of it), and write what was built, never a fresh evaluation.
 
-If they pick Document it:
-1. Capture the rationale behind the already made decision, as plain text (free text, not MCQ) questions generated for this specific decision. Cover at least these three angles, worded for what they built, and add any that this decision clearly raises: the **alternatives** they considered before choosing this (even a brief "we looked at X and Y but went with Z"), the **main reason** they chose it over those alternatives, and the **tradeoffs** the team is accepting (what it makes harder). Ask more if the decision has other load bearing rationale worth recording; the goal is a faithful account, not a fixed three.
-2. Wait for their answers.
-3. Take the documentation path: skip the staged conversation. Keep their answers as `DOCUMENTATION_CONTEXT` alongside the design topic, and treat the staged answers slot as `"skipped, documenting an already-made decision"`. Still infer the framing (MODE, platform, stack) from the topic + `AGENTS.md`.
-4. Write the spec yourself as a documentation task: `DOCUMENTATION_CONTEXT` is the engineer's account. Read existing code if `SOURCE_FILE_COUNT` > 0 to verify and supplement (via a `scout` for a large repo). Document what was built, not another evaluation of options. Because this is **already shipped**, set `**Status**:` to **`Accepted`** at creation (not `Proposed`); same whenever the linked scope feature is already `existing` (shipped before this workflow existed).
-
-If they pick the full process: proceed to Check A, then Framing and the staged conversation normally.
-
-**Check A: Product vision vs. specific decision (runs second)**
-
-Product scoped topic: describes what the product *is* rather than what to *decide* ("a B2B SaaS that manages teams", "a marketplace for freelancers"), names no specific technical component, feature, or technology, would need 5+ separate specs, and uses business/product language. Decision scoped: names a specific component, feature, or technical concern ("auth approach", "team invitations feature", "the data store choice, relational vs document").
-
-If product scoped, do not start the staged conversation yet:
+**Check 2: Product vision or a specific decision?** Product scoped: it describes what the product *is* ("a marketplace for freelancers"), names no component, feature or technology, and would need 5+ specs. Decision scoped: it names a component, feature or technical concern. If product scoped:
 
 1. Tell the engineer: "This describes a full product. /architect works one decision at a time. Let me help you pick the first foundational decision."
-2. Generate 4 foundational first decision options tailored to the product type and present via your agent's interactive picker (`AskUserQuestion` on Claude Code), or the same options as plain text (question: "Which foundational decision should we design first?", header: "First decision"). For most products: tech stack/architecture, auth/identity, core domain data model, and the most important product specific concern, worded for what they described.
-3. After selection: update the design topic to that decision and proceed to Framing.
+2. Offer 4 foundational first decisions worded for this product (header: "First decision"), usually stack/architecture, identity, the core domain data model, and the most important product specific concern. Drop any the product does not have or the project already settled.
+3. The selection becomes the design topic.
 
 ---
 
-### Framing: infer, don't interrogate (no fixed question round)
+### Framing: infer, don't interrogate
 
-Infer the framing from the topic + `AGENTS.md` + codebase, don't ask it. State it back in a line or two so a wrong read is cheap to correct, then spend all questions on the feature:
+Infer the framing from the pre-flight evidence and state it back in a line or two, so a wrong read is cheap to correct:
 
-- **Mode**: `FEATURE` (new feature) · `ARCHITECTURE` (foundational stack) · `ENHANCEMENT` (changing something that exists) · `CROSS-CUTTING` (a project-wide standard). Infer from the topic and whether the thing exists in code; confirm only if genuinely ambiguous.
-- **Platform**: web · mobile · API/backend · a mix. Infer from the stack in `AGENTS.md`, never assume web; it changes the questions (mobile auth, offline, push differ from web).
-- **Workspaces**: use the topic, paths and scope code pointers to identify affected workspaces. A feature can span UI, API, workers and services. Check workspace configuration and manifests (e.g. `apps/*`, `packages/*`, `web/package.json` alongside `api/*.csproj`). Ask if ownership remains unclear. Record affected stacks in Context, distinguish workspace, product and repo-wide decisions, and tag build tasks by workspace.
-- **Stack & conventions**: read shared root and applicable nested `AGENTS.md` files. Prefer local conventions in that area. Identify language, framework, database and installed community skills per workspace. Infer missing details from manifests and existing code. Ask only about unresolved decisions, never settled constraints.
-- **Constraints**: team size, scale, compliance, from the selected scope's binding mandates, `AGENTS.md` and product context. Honor settled constraints. Ask a per-feature compliance question only when *this* feature touches regulated data (payments, PII, health), never a generic deadline/team menu.
+- **Mode**, from the topic and whether the thing exists in code. Confirm only if ambiguous.
+- **Platform**: web, mobile, API, worker, CLI, library, or a mix. It changes the questions (mobile auth, offline and push differ from web).
+- **Workspaces**: which ones this touches, and each one's own stack. One feature can span a UI, an API, workers and shared packages. Distinguish workspace, product and repo wide decisions. Ask only if ownership stays unclear. A change to one workspace never reopens another's stack.
+- **What is settled**: mandates, governing specs, conventions in force. Existing architecture is the starting point: name the concrete friction before proposing to change it.
+- **Compliance**: ask only when *this* feature touches regulated data (payments, PII, health).
 
-State it: *"Reading this as a new **FEATURE** on your existing stack (from `AGENTS.md`), web (correct me if not)."* Then begin the staged design conversation.
+*"Reading this as a new **FEATURE** across `web` (Next.js) and `api` (ASP.NET Core), both staying as they are (correct me if not)."* Then begin.
+
+**Enhancement guard**: mode is `ENHANCEMENT` but no source was found → stop and ask: the code is in a different directory (get the path and look again), or nothing exists yet (switch to `FEATURE` or `ARCHITECTURE`).
 
 ---
 
 ### Staged design conversation: gated, acceptance criteria first (main model)
 
-An ordered sequence of stages walked one dimension at a time: one question per real choice, offering the current real options with your suggested pick marked (one line why); the engineer chooses. Never bundle a whole decision (the full acceptance criteria set, data model, stack, endpoint table, or authz model) into one accept or change panel; that applies to every stage. Assemble the spec from their per question answers; the engineer confirms the assembled result in the final spec review (the one place a whole artifact is shown for accept or change), and the data model additionally gets a light confirm at the end of its own walk, because a wrong one cascades. No vital dimension is silently decided or skipped. What you build becomes the spec's `## Requirements` and `## Build plan` (decision only spec: the `## Proposed stack`). Generate every question from *this* topic; an auth feature, a reviews feature, and a stack decision share none.
+Mechanics:
+- **One question per real choice, generated from this topic**, with the real options and exactly one `(recommended)` plus a one line why. The engineer chooses. Two exceptions carry no recommendation: the design source question below, and a plain fact with nothing to choose between (a file path, why they once picked a tool), asked as free text.
+- **The last choice is always free text.** Add it yourself unless your picker does (Claude Code's appends "Other").
+- Batch related questions, up to 4 per call, as many rounds as the open decisions need. Fit your picker's limits: show the strongest and never drop real ones silently. Fold answers forward so it reads as one interview.
+- **Ask a shared question once**, not once per workspace. Skip a stage, or a question, that this feature does not have: no UI questions for a worker, no server questions for a UI only change.
+- Never bundle a whole decision (the full criteria set, data model, stack, endpoint table, authz model) into one accept or change panel. You assemble the spec from the answers; the engineer confirms the whole in the final review.
+- No `(basis: …)` tag in option labels; sources belong in the written spec.
 
-Mechanics (every question, no exceptions):
-- **Offer the real options; exactly one is marked `(recommended)`** with a one line why (you make the call, they override). List every choice that genuinely applies, not a token two. Where the picker caps the count (Claude Code's `AskUserQuestion` allows four), present the strongest and let the custom slot carry the rest, or split across rounds; never drop real options to fit.
-- **The last choice is always a free text custom input.** Claude Code's picker appends that "Other" slot automatically (don't add your own); in a plain text fallback, add it explicitly as the final option. This holds for design questions and confirm panels alike (the data model, accept the spec, References consent, an overlapping spec): one recommended option plus the custom slot.
-- **Grill down to the smallest load bearing decision.** Work out every decision this specific project needs, from the big architectural calls to the smallest tool and setup choices, and ask each as its own question with a recommended pick and current, real options you generate at runtime. No choice is too small to route through the engineer; never silently decide one for them.
-- Capability first, per the picker/custom slot mechanics above. Batch related questions up to 4 per call, run as many rounds as a stage needs, fold prior answers forward so it reads as one continuous interview.
+**Your mandate (senior+ role):** you are the Staff/Principal engineer accountable if this ships wrong. The spec is what `/develop` implements from, so a consequential blank becomes a wrong guess mid build.
 
-Still infer the framing, but ASK the design inputs. Within each stage, sort every dimension INFER / ASK / RECOMMEND (see *Asks vs acts*): INFER silently from the prompt/codebase/`AGENTS.md`; ASK the engineer the design inputs (data model, stack, provider, methods, rules) one phase at a time with a suggested pick; RECOMMEND the small internal implementation details they don't want to weigh in on.
+**Before the stages, list the load bearing dimensions of this feature** and sort each with the table in *Asks vs acts*. Prompts, not a questionnaire; most features have only some:
 
-**Your mandate (senior+ role):** you are the Staff/Principal engineer accountable if this ships wrong. The spec is the complete build spec `/develop` implements from; any blank dimension becomes a question partway through the build, or a wrong guess. Leaving a gap is the failure mode; be exhaustive, cover everything a senior engineer would pin down before writing code.
+- **Scope & boundaries**: in, explicitly out, key flows with happy and unhappy paths
+- **Data** and **lifecycle**: ownership, entities, states, valid transitions, who or what triggers each
+- **Interfaces and contracts**: every way in and out, and who else depends on it
+- **Rules**: limits, quotas, invariants, who approves what, what happens when two people act at once
+- **Access**: ownership, roles, tenants
+- **Integrations and build vs buy**: owned by Stage (c)
+- **Failure**: retries, timeouts, partial failure, missed work, recovery
+- **Volume and performance**: expected load, result sizes, sync vs async
+- **Security, compliance, audit**: PII, encryption, rate limits, what must be provable later
+- **Operations**: signals, alerts, configuration and secrets, deployment order
+- **Screens** (any UI): what each must show and do, its states, accessibility. For a page or screen, the page design stage below.
+- **Discoverability & SEO** (publicly indexed pages only): metadata, structured data (JSON-LD), social cards, canonical URLs, sitemap/robots, SSR/SSG vs client render
 
-**Before the stages, enumerate every load bearing dimension of this feature and assign each to the stage that owns it,** sorting each INFER / ASK / RECOMMEND. Checklist (not all apply; add feature specific ones):
+Then walk the stages in order.
 
-- **Functional scope & boundaries**: what's in, what's explicitly out, key user flows with happy/unhappy paths
-- **Data model & persistence**: entities, fields, types, nullability, relationships, indexes, uniqueness, retention/deletion
-- **Lifecycle & state machine**: states, valid transitions, who/what triggers each
-- **API / interface surface**: endpoints or actions, inputs, outputs, status codes, versioning
-- **Authentication & authorization**: who may do what; ownership, roles, scoping across tenants
-- **Validation & business rules**: limits, quotas, invariants that must always hold
-- **External integrations**: providers, webhooks, idempotency, reconciliation
-- **Library / provider & build vs buy**: central for any feature with a real implementation choice (auth, payments, search, storage, email, realtime); owned by Stage (c), whose rules apply (fresh current options, suggested pick, engineer chooses). For auth the mechanisms are: the project's existing platform/BaaS auth · a hosted auth provider · an auth library you host yourself · roll your own; pick the specific current products at runtime, never a frozen list.
-- **Failure & edge cases**: concurrency, retries, timeouts, partial failure, empty/error/loading states
-- **Performance & scale**: expected volume, pagination, async vs sync, caching
-- **Security & compliance**: PII, encryption, audit logging, rate limiting, regulatory scope
-- **Observability**: what to log, metrics, alerts
-- **Configuration & secrets**: new env vars, feature flags, credentials
-- **UX surface (if UI in scope)**: capture the requirements (what each screen must show/do, states, accessibility); leave pixel/layout detail to `/develop`
-- **Discoverability & SEO (public facing features)**: for any publicly indexed page: metadata, structured data (JSON-LD), OG/social cards, canonical URLs, sitemap/robots, SSR/SSG vs client render. Skip for internal/auth walled surfaces.
-- **UI design (when the topic IS a page/screen, e.g. "home page UI", "shop page UI")**: a real design decision; the spec is the page's build spec. Settle:
-  - **Design source: ASK, never assume.** Never auto pick the source (not even "a design MCP is connected, so use it"). Ask *"How should I get the design for this?"* as a panel with no recommendation picked in advance: **From a design tool** (a connected design MCP, e.g. Figma, to pull the real tokens, spacing, components, and frames; use it or offer to connect it) · **From a screenshot or images I'll give you** · **From the existing `design.md` / current UI** · **No design yet, suggest a direction** (only if picked do you propose a style). The picker adds its own Other. Record the chosen source in the spec (for a design tool, which file and frames) so `/develop` uses the same one. If they pick a design tool but no MCP is connected, point them to connect it (see *Tool skills & MCP*), then proceed.
-  - **Design system**: a `design.md` (or a design tool MCP as above) is the source of truth if present. If not, decide the direction so `/develop` isn't inventing a look. A design system that doesn't exist yet is itself spec worthy (cross cutting; every page depends on it).
-  - **Page composition**: what sections/blocks the page contains and in what order (e.g. home: hero → featured categories → product grid → social proof → footer); the "what goes on the page" the engineer alone knows.
-  - **Component inventory**: the reusable components the page needs (cards, nav, filters, carousel), existing vs net new.
-  - **Asset strategy**: when no screenshot/design was given and the repo has no images, decide the fallback (real assets the engineer will add, or an online placeholder source, e.g. a stock photo or avatar placeholder service), so `/develop` doesn't stall or invent broken paths.
+**Stage (a): Requirements (ask, then DERIVE the acceptance criteria).** Do not open with a finished list. Seed from the scope row's intent and `Done when:`, then ask what is open: the core job, the main flow, the rules and limits, the failure cases that matter. Derive `AC-1`, `AC-2`, … from the answers. They are the contract `/develop` builds to and `/check verify` checks.
 
-Then walk the stages in order as one continuous, step by step interview. Ask each dimension as its own question with a suggested pick, take the answer, move on. Do NOT lead any stage with a proposed bundle for accept or change; assemble as you go.
+**Page design stage (any page or screen; after (a), before (b)).** One question at a time:
+- **Design source: ASK, never assume, never recommend one.** A connected design MCP is not a choice. *"How should I get the design for this?"*: **From a design tool** (e.g. Figma, to pull the real tokens, components and frames) · **From a screenshot or images I'll give you** · **From the existing `design.md` / current UI** · **No design yet, suggest a direction** (only then do you propose a style). Skip it only when the engineer already named the source. A design tool with no MCP connected → point them to connect it, then proceed.
+- **Where it lives**: the file and frames, the image's repo path or URL, the `design.md`, or the screens to match. An image that is only in chat is gone in the next session: ask for a path or link, else describe it in the spec and note that `/develop` needs it attached again.
+- **Design system**: reuse the one in force. None → decide the direction, or make it its own spec when every page will depend on it.
+- **Page composition**: which sections or blocks, in what order, and what each contains. Only the engineer knows what goes on the page; draw it out, don't invent it.
+- **Component inventory**: reused and net new.
+- **Interaction and states**: actions and feedback, form validation, loading, empty, error, success, small screens.
+- **Asset strategy**: nothing given and no images in the repo → real files the engineer will add, or a placeholder source.
 
-**Stage (a): Requirements (ask step by step, then DERIVE the acceptance criteria).** Do not open with a finished acceptance criteria list. Ask the requirements one question at a time, seeding each from the scope row's intent + seeds when present and suggesting an answer: the core job, the main (happy path) flow, the key rules and limits, the important failure cases. From the answers, derive the acceptance criteria (`AC-1`, `AC-2`, …) as you go; they are the contract `/develop` builds to and `/check verify` checks, the spine every later stage and build task hangs off. The engineer reviews the assembled ACs in the final spec, not partway through.
+**Stage (b): Data model.** What to do depends on who owns the data:
 
-**Stage (b): Data model (MANDATORY, ASK → assemble → SHOW → confirm → iterate).** Never skipped for a data backed feature. ASK, don't guess: elicit in batched questions, never open with a finished schema: first the **entities**, then per entity the **fields** (name, type, required or nullable), then the **relationships** (which relates to which, cardinality 1:1 / 1:N / N:M), then the **rules and constraints** (uniqueness, retention, invariants). Offer example options inside a question to make answering fast, but no complete ERD filled in advance to accept or reject. Then assemble the model from their answers and SHOW it as an ERD style table: entities, primary keys, foreign keys, cardinality. Gate (a confirm panel, one recommended option): *"This matches what I described (recommended)"* · *"Change/add/remove a field or entity"* · *"A relationship is wrong"*. ITERATE (revise and SHOW again) until Accept. The signed off model is the coherent **target**; its migration lands in `## Build plan` sized to the feature (one migration normally; sliced across slices only for a large feature or a thin thread/Facade approach; omitted for a slice touching no schema), not one mandatory up front task.
+| This feature | Stage (b) |
+|---|---|
+| Stores data of its own | The full walk below. Mandatory. |
+| Extends an existing model | Read it and restate it, then ask only about the fields, constraints and behavior that change. |
+| Only reads (report, export, dashboard) | Sources, the projection, filters, how fresh and consistent, who may see what. No schema design. |
+| Uses data another system owns | Which system is the authority, the mapping, how it stays in sync. Never assume control of its schema. |
+| Stores nothing (a calculation, a proxy, a UI component) | Skip. |
+| Is a Facade prototype | The shape of the mock data, as the contract the real source will meet. Persistence is a later task. |
 
-**Stage (c): Stack & tool walk (you suggest, the engineer picks).** Drive the walk automatically in a sensible dependency order, batching independent layers up to 4 per round (the mechanics above), which cuts round trips; the engineer never has to ask you to move on. Batching separate layers as their own questions is not bundling a finished stack. Which layers apply is your judgment from the platform and topic, not a fixed script (a web app, a mobile app, an API service, and a data pipeline share no layer list). A typical web app walk, illustration only: application type / architecture pattern → language → framework → database / persistence → auth approach → hosting / deployment → background jobs → email / notifications → file storage / search → observability → API shape. Per layer, present the current, real options, mark your suggested pick (one line why, prefer reuse of what the project runs), let the engineer choose. Illustration only: ask the layers and the finer tool or setup decisions THIS project actually needs, not just those named here. Generate the options FRESH and CURRENT at runtime, never a hardcoded/canned list (this category rots fastest); be honest about staleness (*"as of my knowledge; this space moves fast, verify current"*). Skip any layer the existing stack already settles (INFER from `AGENTS.md`; don't ask again about a decided layer). For an ENHANCEMENT most layers are inferred; for an ARCHITECTURE / greenfield stack decision this walk IS the whole conversation (see the ARCHITECTURE note below). For greenfield, the References consent below folds in a current landscape check (the web option runs it before the stack questions).
+The full walk: ask for the **entities**, then per entity the **fields** (type, required or nullable), then **relationships** (1:1 / 1:N / N:M), then **rules** (uniqueness, invariants, retention, history that must not change). Never open with a finished schema. Then SHOW the assembled model as an ERD style table with keys and cardinality, and confirm: *"This matches what I described (recommended)"* · *"Change/add/remove a field or entity"* · *"A relationship is wrong"*. Revise and show again until accepted, because a wrong model cascades. Conventions a foundation data model spec already set (keys, tenancy, audit fields, deletion) are settled.
 
-  **References consent (one panel, capability first).** ONE ask, not two (web assistance gate and references ask combined). Ask before the stack drill down for a greenfield decision (so current options can be checked); the write step reuses the answer, never asks again. Record the outcome as `REFERENCES_LEVEL`:
-  - **question**: "Add a References section to the spec (where the recommendations come from, and optionally links)? The full reasoning (the Rationale) stays either way. For a greenfield stack decision the web option also checks the current tool landscape so the options are not stale. Web fetches cost some extra tokens."
+**Stage (c): Stack & tool walk (you suggest, the engineer picks).** Only the layers this project needs and nothing settles, in dependency order, batched. A web app, an API, a mobile app and a pipeline share no layer list. A typical greenfield web app, illustration only: application shape → language → framework → database and data access → auth → hosting → background jobs → email → file storage, search → observability, plus the finer tool and setup choices this project needs. Per layer: current, real options, your pick with a one line why, preferring what the project runs. Generate options fresh at runtime, never from a canned list, and be honest about staleness (*"as of my knowledge; this space moves fast, verify current"*). A mandated or existing technology is not a question: with .NET mandated, ask about open choices inside .NET, not the language. Most features skip this stage.
+
+  **References consent (one panel).** Ask before a greenfield stack walk, otherwise before you finish the interview; ask once. It sets `REFERENCES_LEVEL`:
+  - **question**: "Add a References section to the spec (where the recommendations come from, and optionally links)? The full reasoning stays either way. Web fetches cost some extra tokens."
   - **header**: "References"
-  - **options** (each sets `REFERENCES_LEVEL`):
-    - `No references, keep it clean (recommended)` → `none`
-    - `Sources only (named project sources and practices, no web fetch)` → `sources`
-    - `Sources plus web verified links (fetches pages to confirm the links, costs some extra tokens)` → `sources+links` (for a greenfield stack decision this also runs the current landscape check)
+  - `No references, keep it clean (recommended)` → `none`
+  - `Sources only (named project sources and practices, no web fetch)` → `sources`
+  - `Sources plus web verified links` → `sources+links`. For a greenfield stack decision, recommend this one instead: it also checks the current tool landscape before the options are shown.
 
-  For a greenfield/foundational ARCHITECTURE stack decision, make `Sources plus web verified links` the recommended pick instead (verify the landscape before presenting options). When `sources+links` is chosen for a greenfield stack decision and your agent has web tools, run ONE quick current landscape check before the stack panel; without web tools, proceed from your knowledge and flag the staleness.
-  - **Cap/cache web research (runs once, in a subagent).** The landscape check is a web fetch, so it runs in a read only `researcher` subagent on the cheapest model (Claude Code: `haiku`, never inheriting the session model). It runs once here; the links it confirms are what you later write into References, and nothing fetches them again. Search undecided layers only. Max 5 searches / 8 pages, official docs/registry first; return top options, freshness notes, links. Reuse `docs/.agent-cache/research/<slug>.md` when under 30 days old unless asked for "latest today". Cap the reply at 40 lines, overflow to that cache file. No web capability → proceed from knowledge and flag the staleness.
+  On `sources+links` with web tools, one read only `researcher` runs once: undecided layers only, public technology names only, max 5 searches / 8 pages, official docs first, reply under 40 lines. Reuse or write `docs/.agent-cache/research/<slug>.md` (fresh for 30 days). No web tools → proceed from knowledge and flag the staleness.
 
-  **Agent Skills & MCP servers.** When this stack walk settles one or more NEW tools not already installed or declined, read `internal/tool-discovery.md` and follow it. Its Step 1 asks the engineer whether to look for Agent Skills and MCP servers at all, and nothing is searched, fetched, or installed until they say yes. On yes, the search runs in the background (a read only, fast, low cost subagent) so it overlaps with the rest of this interview, and the found skills and servers are offered on the main thread. Asking is mandatory; searching is not. Skip the file entirely when no new tool is chosen (an ENHANCEMENT reusing the existing stack).
+  **Agent Skills & MCP servers.** When the conversation settles one or more NEW tools, read `internal/tool-discovery.md` and follow it before you write the spec. It asks first, and nothing is searched until the engineer says yes. No new tool → skip the file.
 
-**Stage (d): API / interface surface (walk each endpoint).** First which surfaces the feature needs, then per endpoint its method, inputs, outputs, auth requirement, and key errors. Then **close the value sourcing loop**: for each acceptance criterion, take every value it needs an action to produce, compute, or display, and confirm the surface names a source for it (an input param, a DB column, derived from a named value, or a prior decision). A required value with no named source is an undecided input, not a build detail: ASK the engineer when only they know it, RECOMMEND otherwise, and add the resolution to the surface before moving on. Procedural, not a checklist: trace each value the ACs need, do not scan a fixed list of sources. Illustration only: an AC that reads "streak is 0 when the last read is before yesterday in the user's local day" needs "the user's local day", so name where the timezone comes from (a column, a client param, request headers). This is what fills the spec's **Value sourcing** table and stops `/develop` from inventing the missing source.
+**Stage (d): Interfaces (walk each one the feature really has).** First list them, never adding one the feature does not need: a scheduled job gets no endpoint, a UI change gets no API. Then settle what is open for each:
 
-**Stage (e): Security & authorization (walk each rule).** Who may do what, rule by rule (ownership, roles, scoping across tenants and orgs), plus any compliance scope this feature triggers (payments/PII/health).
+| Interface | Worth settling |
+|---|---|
+| HTTP / RPC API | Operation, inputs, outputs, who may call it, the errors that change what the caller does, compatibility |
+| UI interaction | Action, state change, feedback, failure, the contract it calls |
+| Scheduled or background job | Trigger, whose clock and timezone, overlapping runs, a missed run, stopping midway, how anyone knows it failed |
+| Message or event | What it means, who owns the schema, delivery and duplicates, ordering, retries, where failed messages go, how it evolves |
+| Webhook in | Verifying the sender, replay and duplicates, out of order arrival, reconciling with the source |
+| Import / export / report | Format, required fields, filters, permissions, partial failure, duplicates, large results |
+| External system | Which side is the authority, limits, timeouts, behavior when it is down, reconciliation |
+| CLI | Inputs, output, permissions, exit codes, safe to run again |
 
-**Stage (f): Edge cases & failure modes (walk each case).** The handling one failure at a time (concurrency, retries, timeouts, partial failure, empty/error/loading states).
+An interface crossing a workspace, team or system boundary is a **contract**: settle which side owns it and who consumes it.
 
-**(UI page features**, topic IS a page/screen: insert a page design stage between (a) and (d) that walks page composition/sections, design system direction, component inventory, and asset strategy (the UI design checklist bullet) one question at a time, suggesting a pick each. No upfront full layout to accept or reject.**)**
+Then **close the value sourcing loop**, for every kind of interface: take every value each acceptance criterion needs an action to produce, compute or display, and name its source (an input, a stored field, derived from a named value, a prior decision). No source is an undecided input: settle it now, asking when only the engineer knows. Trace values, do not scan a fixed list. Illustration: "streak is 0 when the last read is before yesterday in the user's local day" needs the user's timezone, so name where that comes from.
 
-**(ARCHITECTURE stack decisions**, the topic IS choosing the stack/foundation (e.g. `/architect stack & architecture`): do NOT lead with Stage (a) acceptance criteria as a set to confirm. The conversation IS the Stage (c) stack walk: layer by layer (application type → framework → database → auth → hosting → API → observability, and so on, plus every finer tool and setup decision this project needs), batched per the mechanics, suggesting a pick and letting the engineer choose. Any light acceptance criteria and a data model sketch are derived from the chosen stack afterward, not gated up front. Stages (b), (d), (e), (f) collapse into "derived from the chosen stack"; the walk is the work. After the stack walk, ALWAYS run the Tool skills & MCP offer for the tools just chosen (a stack decision picks the most tools: framework, database, auth, ORM, hosting). Do not skip it or defer it to a `/audit` follow-up; run it before you write the spec.**)**
+**Stage (e): Security & authorization.** Who may do what, rule by rule (ownership, roles, tenants), plus any compliance scope.
 
-**Quality bar per stage:** every option maps to a real, feature specific decision (never a placeholder like "how complex is the data model?"), each with a one line tradeoff; allow several answers where they are not exclusive. One question per dimension, suggested pick marked with a one line why, and never add your own Other. No `(basis: …)` tag or source citation in option labels; the source and reasoning behind a recommendation belong in the written spec (its Rationale, which always stays, and its References section when opted in), not the live panel.
+**Stage (f): Edge cases & failure modes.** The handling, one consequential failure at a time.
 
-**Collect the RECOMMEND items** you will settle yourself when you write the spec (calls better made with full design context) as a list; decide each there, stating the pick + one line why + the runner up, and never echo one back as an open question.
+**ARCHITECTURE and CROSS-CUTTING** do not walk (a) to (f). For a stack or structure, the conversation IS the Stage (c) walk over the open decisions, starting with the forces in `agent-modes/architecture.md` Step 1 that evidence does not answer. For a standard, settle the applicability, the rule, enforcement, rollout and exceptions. When a stack decision picked new tools, the tool offer always runs before you write.
 
-**Completeness gate (before writing, do not skip).** Do not start writing the spec until every load bearing dimension above is accounted for: each is ASKED, or INFERRED with the inference stated back, or explicitly not applicable. Any still open → keep asking; an unasked dimension becomes a guess partway through the build. Depth is the goal: when in doubt, ask the extra question. Never fold two distinct dimensions into one option, never end with a dimension silently skipped. A short interview is a red flag; a real feature spans many dimensions and many batched rounds.
+**Quality bar:** every option maps to a real, feature specific decision (never "how complex is the data model?") with a one line tradeoff; allow several picks where they are not exclusive. Too vague to generate questions from → narrow the topic with one clarifying question, never generic MCQs.
 
-**After all stages are signed off** (buildable feature spec): the confirmed acceptance criteria seed the spec's `## Requirements`; the confirmed data model, API surface, and stack derive `## Build plan` (each task tagged with the AC it satisfies; the data model is the target, its migration sized to the feature as in Stage (b)). For a decision only spec (an ARCHITECTURE stack decision or a CROSS-CUTTING standard) there is no `## Requirements`/`## Build plan`: the spec is the decision itself (`## Proposed stack` / `## Standard definition`), and the feature that executes it (e.g. the scaffold sub task) derives its steps at `/develop` time. Order and slice the plan through your Staff/Principal lens on the feature's build approach (read in pre-flight: row override, else project default), reasoning about what it implies rather than a fixed recipe. With no approach on record, default to end to end slices and note the assumption. Then write the spec (below).
+**Completeness gate (before writing, do not skip).** Every load bearing dimension is asked, inferred and stated back, settled by you, or not applicable. Anything that passes the test for asking and is still open → keep asking. The interview is as long as its open decisions: do not pad it, and do not cut it short by deciding for the engineer. They want to stop early → write what is open under `## Follow-up` as undecided, and say the spec is not ready to build.
 
-**What good, feature specific staged grilling looks like** (illustrations of depth, not a script; generate the equivalent, and current options, for the feature at hand):
-- `/architect auth` (no auth yet) → (a) ACs for sign in/session/reset · (b) identity/session data model · (c) which sign in methods (email+password · magic link · OAuth · passkeys · SSO)? then which auth approach, options fresh & current, aligned to the stack (a project platform with built in auth is the aligned recommended pick, vs a hosted provider, a library you host yourself, roll your own) → its config · (e) roles (customer/admin), ownership · (f) lockout, token refresh failure; mobile: token storage, biometric, deep link callback.
-- `/architect home page UI` (no design/screenshot given) → which sections and in what order (hero · featured · how it works · testimonials · pricing · CTA · footer)? · what does each section show/contain (copy, data, imagery)? · build to an existing `design.md`, or pick a direction? · which components (existing vs net new)? · assets: real files the engineer will add, or a placeholder source? · responsive/mobile behavior. When the UI isn't specified, *you* extract the page's contents from the engineer; don't invent them.
-
-**Too vague to generate from?** (rare; the topic should have been narrowed first) There are no canned questions to fall back to. Narrow instead: run Scope validation again or ask one clarifying question, then generate the stage questions from the dimension checklist above. Feature specific questions always, never a generic MCQ list.
-
-**Skip the staged conversation** on the "documenting a made decision" path (Check B); proceed directly to writing the spec with the documentation context.
-
-**Enhancement mode guard**: if the inferred mode is `ENHANCEMENT` AND `SOURCE_FILE_COUNT = 0`, stop before the staged conversation and tell the engineer:
-
-"Enhancement mode reads existing code to understand what's being changed, but no source files were found. What's the situation?
-- A) The code exists in a different directory. Tell me the path and I'll check again.
-- B) There is no existing implementation. Then this is really a new **FEATURE** (or **ARCHITECTURE**)."
-
-Wait for their answer. If (A): run the source file count for that path again. If (B): switch the inferred mode and continue.
-
----
+**What good, feature specific grilling looks like** (depth, not a script):
+- `/architect auth` (no auth yet) → sign in, session and reset criteria · identity and session model · which sign in methods? · which approach (the platform's built in auth, a hosted provider, a library you host, rolling your own), aligned to the stack · roles and ownership · lockout, refresh failure; on mobile, token storage, biometrics, deep links.
+- `/architect home page UI` → where does the design come from? · which sections, in what order (hero · featured · testimonials · pricing · footer)? · what does each show? · which components exist already? · real or placeholder assets? · small screens? · SEO, since it is public.
+- `/architect leave requests` (existing .NET API and React app) → can an approved request be cancelled? · may requests overlap? · who approves, and who covers when they are away? · public holidays, half days? · two managers acting at once? Not asked: the ORM, folder layout, DTO names or error shape, which the code already settles.
+- `/architect expire licenses nightly` → whose clock and timezone? · a run that overlaps or was missed? · a renewal landing mid run? · which system owns the license status? · who must be told, what must be recorded? No screen, endpoint or broker invented.

@@ -12,79 +12,101 @@ Write everything this skill produces, files and messages alike, in plain simple 
 
 ## What this skill does
 
-Runs structured discovery, weighs options, and writes or updates a build spec in `docs/specs/`. The main thread writes; it offloads only reading the codebase or fetching the web to a cheap subagent (see *Subagents*). Four modes:
+Runs structured discovery, weighs options, and writes or updates a build spec in `docs/specs/`. Any stack, any mix of workspaces. Four modes:
 
-| Mode | When | Design behaviour |
+| Mode | When | Design behaviour | Spec kind |
+|---|---|---|---|
+| `FEATURE` | A new feature, page, job or integration, with or without existing code | First principles design, reading only what it must fit | Buildable |
+| `ARCHITECTURE` | Choosing a stack, a foundational structure, or one shared layer of it | Stack evaluation from the project's own forces, reading any system that already exists | Decision only |
+| `ENHANCEMENT` | Improving, replacing, migrating or scaling something that exists | Read existing code + specs, focused option comparison | Buildable |
+| `CROSS-CUTTING` | Standardising one concern (error handling, logging, auth, naming) across a stated part of the codebase | Sample current state, define the standard precisely, recommend enforcement | Decision only |
+
+A **buildable** spec has `## Requirements` and a `## Build plan`. A **decision only** spec has neither: it IS the decision, and the feature that carries it out derives its steps at `/develop` time.
+
+**Operations.** Nothing that governs today changes until the engineer accepts:
+
+- **Create**: new decision → new spec.
+- **Update**: evolving an existing decision → edit that spec in place.
+- **Supersede**: replacing a past decision → new spec, then the old one's status line.
+- **Ratify**: deliberating an `Assumed` spec, one `/develop` recorded because the engineer chose to build before deciding. Only `/architect` clears `Assumed`, and it never creates one.
+
+**Status** (the `**Status**:` line of the single file or `index.md`; umbrella children carry none). "Linked" means a scope row's `spec` cell points to it:
+
+| Spec | When written | After Accept |
 |---|---|---|
-| `FEATURE` | Designing a new feature from scratch, with or without existing code | First principles design, best practices, minimal code reading |
-| `ARCHITECTURE` | Choosing a tech stack or foundational architecture for a new project | Comprehensive stack evaluation, industry patterns, no code to read |
-| `ENHANCEMENT` | Improving, replacing, or scaling something that already exists | Read existing code + specs, focused option comparison |
-| `CROSS-CUTTING` | Standardising a pattern across the whole codebase (error handling, logging, auth, naming) | Sample current state, define the standard precisely, recommend enforcement |
+| Linked to a scope row (or about to be) | `Proposed` | Stays `Proposed`: accepting ratifies content. `/develop` moves it to `In Progress`, then `Accepted` once the engineer calls the feature `done` |
+| Decision only, no row | `Proposed` | `Accepted`, the decision is in force |
+| Buildable, no row | `Proposed` | Stays `Proposed`, because `Accepted` means shipped |
+| Only documents what already shipped | `Accepted` | `Accepted` |
+| `Assumed`, being ratified | `Assumed` | Its row's state: `done` → `Accepted`, otherwise `In Progress` |
 
-- **Create**: new decision → new spec with status `Proposed`
-- **Update**: evolving an existing decision → edit existing spec in place
-- **Supersede**: replacing a past decision → new spec + update old spec's status line
-- **Ratify**: deliberating an `Assumed` spec that `/develop` recorded when the engineer chose to build before deciding → see *Ratify an assumed decision* below
+New work on an `existing` feature is not documentation: it is written `Proposed` like any other.
 
-Spec status behaves one of two ways, decided by whether a buildable scope feature links the spec (a `docs/scope/` row whose `spec` cell points to it):
-
-- **Feature linked spec** (typical FEATURE/ENHANCEMENT, or an ARCHITECTURE foundation that has a scope row): status mirrors the feature lifecycle. /architect creates it as `Proposed` and owns its content but never advances the status; /develop advances it to `In Progress` when the feature goes in-progress, then `Accepted` when built and verified (scope `done`). Engineer confirmation ratifies content only; `Accepted` means shipped.
-- **Standalone decision spec** (foundational/stack or cross cutting standard, no scope row links it): decision status. `Proposed` when written, `Accepted` once the engineer ratifies it on confirmation (the decision is then in force). /develop does not advance it.
-
-A spec documenting already shipped work (the "already built" path, or a linked feature already `existing`) is born `Accepted`.
-
-**The `Assumed` status.** `/develop` may create a spec in status `Assumed` when the engineer chooses to build before a load bearing decision is deliberated. It records the assumption the build used, not a deliberated decision. The feature can still be marked `done`; the `Assumed` spec stays flagged as owing ratification and does not block it. Only `/architect` clears the `Assumed` status, by ratifying (below). `/architect` never creates an `Assumed` spec; it only deliberates one that already exists.
-
-Writes no code. Never updates `AGENTS.md`/`CLAUDE.md` (/sync owns that).
+Writes no application code, scaffolds nothing, installs no project dependency, runs no migration, and never updates `AGENTS.md`/`CLAUDE.md` (/audit and /sync own those).
 
 ## Subagents (main thread writes; subagents only read, fetch, or cross check)
 
-The main thread runs the conversation and writes the spec; it never hands the writing or any fix to a subagent. Every subagent it spawns is read only and never inherits the session model:
+The main thread runs the conversation and writes the spec; it never hands the writing or any fix to a subagent. Every subagent is read only, has its model set explicitly, and gets the secret rule from pre-flight in its brief:
 
-- **Read the codebase** (cheapest model, Claude Code `haiku`): a read only scan of existing code when the repo is large (ENHANCEMENT/CROSS-CUTTING). Claude Code: the `scout` type. Returns a compact map, never file dumps.
-- **Fetch from the web** (cheapest model, Claude Code `haiku`): the current tool landscape check and the Agent Skill / MCP discovery, both during the design conversation (Stage c), when a decision needs current facts. Claude Code: the `researcher` type. Returns a compact summary, never raw pages.
-- **Cross check the drafted spec** (its primary job is decision completeness: finding values an action must produce whose source the spec never names, and decisions the builder would otherwise invent): a read only pass that reads the finished spec and returns a critique, writing nothing. `/architect` **always asks** whether to run it (never runs or skips it on the engineer's behalf), recommending `Another model` strongly at `GA`/`Beta` (the tiers where these bugs live), offering it at `Alpha`, and recommending `Skip` at `Prototype`; any gap it finds is presented to the engineer with a recommended fix for them to decide, not auto resolved. See *After the spec is written*.
+- **Read the codebase** (cheapest model, the code helper): when there is a lot of existing code to read. Returns a compact map, never file dumps.
+- **Fetch from the web** (cheapest model, the web helper): the current landscape check and Agent Skill / MCP discovery, each only after the engineer agreed to it. Returns a compact summary, never raw pages. The links go into the spec's References for a human; no later step fetches them again.
+- **Cross check the drafted spec** (a capable model): returns a critique, writes nothing. **Always ask** whether to run it; see `internal/after-subagent.md`.
 
-Web fetching happens once, when a decision needs it (the Stage (c) landscape and tool discovery checks). The links it returns go into the spec's References for a human to follow; the AI never fetches them again (not in the cross check, `/develop`, or `/audit`).
+Helper names and fallbacks per agent: *Portability*. A type that is not installed → a general read only subagent with the same brief. No way to choose its model → use what you get. No background support → run it blocking. Never report a pass that did not run.
 
 ## Asks vs acts
 
-Ask targeted questions before you write the spec (and before spawning any read/fetch helper); spend the budget on substance. Sort every question:
+Sort every open point before asking anything:
 
-- **INFER**: anything the prompt or codebase reveals (feature vs architecture, the stack, UI in scope, an already chosen provider). Derive, never ask.
-- **ASK**: only what the engineer alone knows (requirements, preferences, business rules, compliance scope).
-- **RECOMMEND**: anything expertise settles (which provider/library/pattern fits). State the pick, a one line why, and the runner up; they may override. Never a neutral menu, never a silent decision.
+| What it is | What you do |
+|---|---|
+| Explicit mandate (scope `**Constraints:**`, or the engineer says so) | Honor it and carry it into the spec. Never offer it as an option again. |
+| Decision a governing spec or `AGENTS.md` records | Reuse it, unless this request is about reopening it. |
+| Convention the code already follows (ORM, error shape, folders, naming, serializer) | INFER and keep it, no question. |
+| Business rule or user facing behavior, unknown and changing the result | ASK. Never invent it. |
+| Architectural tradeoff (provider, pattern, boundary, consistency, anything hard to undo) | RECOMMEND one with a one line why, and ask. The engineer picks. |
+| Routine detail with no convention yet | Settle it yourself, stated in the spec, or leave it to `/develop`. |
+| Evidence that contradicts itself | Show both sources with their paths and ask which stands. |
 
-Never bundle a complete data model, full stack, or ready made acceptance criteria set into one accept or change panel, and never silently decide a tool, provider, or setup choice for them.
+**The test for asking:** would a different answer change what a user sees, a contract, stored data, security, running cost, or something hard to undo? Yes and nothing settles it → ask, however small it looks. No → do not ask. A preference mentioned in passing is not a mandate; say when you are treating it as one or the other.
 
-Recommendations align with the stack in use (on a BaaS, prefer its auth/storage over new external tools; reuse beats sprawl). Web or mobile alike: infer the platform, never assume web.
-
-That is the intent, not the procedure. How to run the questioning lives in `internal/design-conversation.md`, which Execution below makes you read in full before you ask a single design question.
+Never a neutral menu, never a silent decision on something that passes the test, and never a complete data model, full stack, or ready made acceptance criteria set bundled into one accept or change panel. Recommendations build on what the project runs (on a BaaS, prefer its auth and storage; reuse beats sprawl). Infer the platform, never assume web.
 
 ## Artifact ownership
 
-Spec files in `docs/specs/`, created or updated by this skill only, plus any supporting evidence it produces (inventories, audits), which lives in the spec's `rationale.md` (directory spec) or inline (single file spec), never in the scope folder (`docs/scope/` is owned by `/scope`, not a spec).
+Spec files, created or updated by this skill only (one exception: `/develop`'s `Assumed` stub), plus any evidence it produces (inventories, audits), which lives in the spec's `rationale.md` or inline, never in `docs/scope/`.
 
-Two independent choices, location (repo shape) and shape (decision size):
+- **Location mirrors the feature's scope file directory** (`$SPEC_DIR`). `docs/scope/` → `docs/specs/`; `docs/scope/<x>/` → `docs/specs/<x>/` (`<x>`: a product, `_root`, or a workspace in an existing per workspace layout). No scope row → the product's (`docs/specs/`, or `docs/specs/<product>/` when the repo holds several), `docs/specs/_root/` for a repo wide one. Numbering is per location.
+- **One feature, one spec, one lifecycle**, however many workspaces it spans. Never split it into frontend, API, database and worker specs or scope rows.
+- **Shape = decision size.** Default: one file `$SPEC_DIR/NNNN-title.md`, everything inline. An umbrella (two or more related sub decisions), a heavy or foundational decision, or one that warrants a `verify.md` uses a directory `$SPEC_DIR/NNNN-title/`, never doubled as `NNNN-title/NNNN-title.md`:
+  - **`index.md`**: the build spec `/develop` reads. For an umbrella it opens with a `## Structure` manifest linking every child (one line each: what it is, which decision it supports) and holds any cross child contract.
+  - **`rationale.md`**: the decision record `/develop` skips, plus bulky evidence under its own subheading. There is no `research/` folder.
+  - Optional `verify.md`, and umbrella children as flat `NNNN-<child>.md`, each complete enough to build from with a short inline rationale. Promote a child to its own directory only when it grows heavy.
+- **One narrow exception into the scope:** after Accept, link the matching feature and give it the ready to build shape (`internal/after-subagent.md`). Atomic tasks stay in the spec.
 
-- **Location mirrors the feature's scope file directory.** `docs/scope/` → `docs/specs/`; `docs/scope/<x>/` → `docs/specs/<x>/` (`<x>`: a product, `_root`, or a workspace in an existing per workspace layout). No scope row → the product's (`docs/specs/`, or `docs/specs/<product>/` when the repo holds several), `docs/specs/_root/` for a repo wide one. Numbering is per location (scan that dir for the next `NNNN`). Call the resolved location `$SPEC_DIR`.
-- **Shape = decision size**, the same in any repo shape. Simple decision: one file `$SPEC_DIR/NNNN-title.md` (everything inline, written tight). An umbrella (related sub decisions), a heavy or foundational decision, or one that warrants a `verify.md` uses the directory shape: `$SPEC_DIR/NNNN-title/` with `index.md` as its top file plus a `rationale.md` beside it (and child specs `NNNN-<child>.md` for an umbrella). Never double the name (`NNNN-title/NNNN-title.md`); the directory carries the number, the top file is `index.md`. Default to a single file.
-
-  A directory spec always has exactly two core files (plus optional `verify.md` and child specs):
-  - **`index.md`**: the build spec `/develop` reads: `## Summary`, `## Requirements`, `## Decision`, the design/spec section, `## Build plan`, `## Consequences`, `## Follow-up`, and a one line `## Rationale` pointer to `rationale.md`. For an umbrella it also opens with a `## Structure` manifest listing and linking every child spec (one line each: what it is plus which decision it supports), and holds any cross child contract.
-  - **`rationale.md`**: the decision record `/develop` skips: `## Context`, `## Options considered`, `## Rationale`, the `## References` section, and any bulky evidence (inventories, audits) under its own subheading. There is no `research/` folder; all evidence lives here.
-  - Child specs (umbrella only) are flat `NNNN-<child>.md` files, each complete enough to build from on its own with a short inline rationale (not its own `rationale.md`); promote a child to its own directory only when it grows heavy. Cross child contracts live in the umbrella `index.md`.
-- **One narrow exception into the scope:** after the spec is confirmed, update the matching feature to the ready to build shape (exact edits in *After the spec is written*, step 3). Never dump the atomic task list into the scope. No matching feature: offer to enroll one (see the derive tasks step).
-
-**Artifact base.** specs live under `docs/` by default. If `docs/` is a published docs site (`docusaurus.config.*`, `.vitepress/`, `mkdocs.yml`, Astro Starlight, or Nextra detected), use `.workflow/` instead (`.workflow/specs/`). Always follow whichever base already exists (paths here assume `docs/`).
+**Artifact base.** Specs live under `docs/`. If `docs/` is a published docs site (`docusaurus.config.*`, `.vitepress/`, `mkdocs.yml`, Astro Starlight, or Nextra detected), use `.workflow/` instead (`.workflow/specs/`). Always follow whichever base already exists (paths here assume `docs/`).
 
 ---
 
 ## Portability (any OS, any agent)
 
-- **Commands**: `git` is the only required CLI, same on every OS. Other shell snippets (`mkdir -p`, `date`, `find`, `ls`, `cat`, `wc`) are POSIX reference, not literal scripts; use your agent's cross platform file tools (read, search/glob, write, create dir) and your knowledge of today's date. Create `docs/specs/` with your write tool, not `mkdir`.
-- **Bundled files**: `agent-prompt.md`, `agent-modes/*.md`, and `spec-template.md` live at paths relative to this skill's folder. The main thread reads these itself right before it writes the spec (see *Write the spec*): `agent-prompt.md` (the persona, rules, and report format), the one matching `agent-modes/<mode>.md`, and `spec-template.md` (the section structure). Read them only at write time, not during pre-flight, so they don't sit in context through the whole interview.
-- **No interactive question support?** Use whatever your agent provides (an options picker) and fall back only where missing: ask the question rounds as plain text with the same options.
+Work may start in one agent and continue in another, so everything the next one needs is in the files, never only in the chat. Use the capability; these are its names:
+
+| Capability | Claude Code | Codex | Missing |
+|---|---|---|---|
+| Run a skill | `/develop` | `$develop` | Name the skill in words |
+| Ask with options | `AskUserQuestion` | Its question tool, in modes that have one | Plain text, same options, a free text one last, then wait |
+| Read only code helper | `scout` | `explorer` | A general read only subagent, else inline |
+| Read only web helper | `researcher` | A subagent with web search | Inline, else from knowledge, saying so |
+| Project skills folder | `.claude/skills/` | `.agents/skills/` | The folder your agent reads |
+| Add an MCP server (the engineer does it) | `claude mcp add` | `codex mcp add` | Its settings |
+| Fresh session | `/clear` | `/clear` or `/new` | A new chat |
+
+In files, always write commands as `/develop <feature>`: every skill finds scope boxes by that text, whichever agent runs. In chat, use the form of the agent you are.
+
+- `git` is the only required CLI, and even it may have no remote (skip the freshness check). Use your agent's own file tools to list, search, read and write.
+- Bundled files are relative to this skill's folder; resolve it to an absolute path. Read each only at the step that names it.
+- No way to get an answer at all → write the draft as `Proposed`, list what is unanswered at the top of `## Follow-up`, change no scope or existing spec, and say it is not accepted.
 
 ## Execution
 
@@ -94,113 +116,72 @@ If no design topic was provided (`/architect` with no argument or an empty descr
 
 "What design decision do you want to work through? Describe the feature, system, or choice you need to design in one or two sentences."
 
-Wait for the answer; use it as the design topic before pre-flight.
+Wait for the answer; use it as the design topic.
 
 ---
 
 ### Pre-flight (main model)
 
-Run these steps (the `git` commands are literal; everything else uses your agent's file tools):
+**Freshness (teams).** `git fetch` quietly, pick the base branch (`main` if it exists, else `master`), count commits behind with `git rev-list --count HEAD..origin/<base>`. If >0, warn "pull first" (a teammate may have added specs or changed this feature). No remote or offline → skip silently.
 
-- **Freshness (teams):** `git fetch` quietly, pick the base branch (`main` if `git rev-parse --verify main` succeeds, else `master`), count commits behind with `git rev-list --count HEAD..origin/<base>`. If >0, warn "pull first" before deciding (a teammate may have added specs or changed this feature).
-- **Locate the linked scope feature** before choosing a spec directory. Resolve the product from the request and paths. Scan filenames and headings under the applicable scope base, including product, `_root` and legacy workspace folders. Ask if matches remain ambiguous. Read only the selected header (`scope.md` or its epic index) and matching feature's approach and tier tags, intent and acceptance criteria seeds for Stage (a). Keep its path and row for task derivation and linking. No matching row → standalone, do not create a row here.
-- **Resolve the spec location** (`$SPEC_DIR`) per Location above. Create it if missing. **List existing specs in this location**: files named `NNNN-*.md` plus any `index.md` in `$SPEC_DIR`, for numbering (per location) and related decision detection.
-- **Today's date**: use today's date (inject it into the spec).
-- **Count source files** (e.g. `.ts`, `.tsx`, `.js`, `.py`, `.go`, `.rs`, `.java`, `.cs`, `.fs`, `.razor`), excluding `node_modules/`, `.git/`, `dist/`, generated `bin/`, `obj/`, `.vs/`, `TestResults/`. Informs how much code there is to read, and whether to offload that reading to a `scout` subagent.
-- **Read project context**, the source of truth for the stack and community skills: root `AGENTS.md` (fall back to `CLAUDE.md`, else MISSING), plus the nested `<area>/AGENTS.md` for each area or workspace this feature touches, where one exists (e.g. `src/auth/AGENTS.md` for an auth feature).
-- **Read the build approach for THIS feature**: the delivery strategy that governs how the spec's `## Build plan` is ordered and sliced. Precedence: this feature's scope row `Approach` override if declared, else the project default (selected product header first, else root `AGENTS.md`). A feature with its own approach is built by ITS approach; others use the project default. The four imply materially different `## Build plan` orderings, not the same order relabeled: **Tracer Bullet** stands up a thin end to end thread through every layer first, then thickens; **Skateboard** builds the thinnest usable whole first, then grows; **Facade** leads with the UI shell on placeholder data and defers the migration (a prototype path); **Journey** completes one user path's tasks fully before the next. A project specific variant is possible. If neither records one, note the assumption and set the default by Staff/Principal judgment (prefer end to end Tracer Bullet slices for production work). Let the recorded approach visibly shape the ordering.
-- **Honor mandates** from the selected scope header's `**Constraints:**` line. Carry them into the spec as settled decisions. Never reopen them as options.
-- **(Optional)** list installed skills dirs for availability only (`.claude/skills/`, `.agents/skills/`, `skills/`). Relevance is decided by AGENTS.md plus the feature, not name matching.
+**Scope row.** Resolve the product from the engineer's words, then code pointers, then paths. Scan filenames and headings under the scope base (product, `_root`, legacy workspace folders); ask if matches stay ambiguous. Read only the selected header (`scope.md`, or its epic index) and the matching feature: status, approach and tier tags, intent, `Done when:` seeds. The header's `**Constraints:**` are mandates. No matching row → standalone; do not create a row here.
 
-From the spec list (paths relative to `$SPEC_DIR`):
-- **Next number**: highest existing + 1, zero padded to 4 digits; `0001` if none (an umbrella directory counts as one number). Collision guard (teams): list again `$SPEC_DIR` immediately before you write; if the chosen `NNNN` exists, bump to the next free number. Never overwrite an existing spec; after writing, confirm no concurrent run took the same number.
-- **Filename / shape**: `kebab-case` slug from the topic, max 5 words, no articles, lowercase.
-  - Simple decision → `$SPEC_DIR/NNNN-kebab-title.md`.
-  - Umbrella (splits into ≥2 related sub decisions) → directory `$SPEC_DIR/NNNN-kebab-title/` with `index.md` (the umbrella decision listing its children), `rationale.md` (the reasoning + any inventories/audits), and child specs `NNNN-child.md` inside it. Decide from the topic's breadth before you write, and hold the shape in mind as you write.
-- **Related specs**: go in two passes so this stays cheap as specs accumulate. First read only the title line of each existing spec (cheap even at dozens of them); then read the first 20 lines (title, status, opening of Context) of just the few whose title plausibly overlaps this topic, to confirm. Flag matches.
-- **Child of umbrella detection**: if the topic is a sub decision of an existing umbrella (`$SPEC_DIR/NNNN-<umbrella>/`), e.g. one that surfaced while building under it, place the new spec inside that directory as the next child (`NNNN-child.md`) and add it to the umbrella's `index.md` list, not a new top level spec. Same path when `/develop` hits a decision partway through a build. Tell the engineer where it's going.
-- **Update/supersede detection**: if an existing spec clearly overlaps the topic (same domain, system, decision), before the staged conversation present a decision panel (plain text options where the agent has no picker; the picker adds Other automatically): "I found an existing spec that may overlap: `[path]`, [title]. How should I treat this?", options: **New decision (create a new spec)** · **Update the existing spec in place** · **Supersede it (a new spec replaces it)**. Default to the "(recommended)" option by overlap strength (nearly identical → Update or Supersede; adjacent → New). On update/supersede: set OPERATION, read the existing spec in full, and skip the staged conversation for in place updates.
-  - **Assumed spec found**: if the overlapping spec's `**Status**:` is `Assumed`, this is a ratify, not the panel above. Follow *Ratify an assumed decision* (run the design conversation, then either fill in the real content and clear `Assumed`, or supersede if the assumption was wrong).
+**Specs.** Resolve `$SPEC_DIR` (create it with your write tool when you first write) and list its `NNNN-*` files and directories.
+- *Next number*: highest + 1, zero padded to 4 digits, `0001` if none; an umbrella directory counts as one. List again right before writing and bump on a collision. Never overwrite a spec. Slug: `kebab-case`, max 5 words, no articles.
+- *Related*: read title lines first, then the first 20 lines of the few that plausibly overlap. `Superseded by` → follow to the replacement. Never treat another product's spec as governing.
+- *Child of an umbrella*: a sub decision of an existing umbrella goes inside it as the next `NNNN-child.md` and into its manifest. Say where it is going.
+- *Overlap*: an existing spec covers the same decision and the request does not say which operation it wants → panel: "I found an existing spec that may overlap: `[path]`, [title]. How should I treat this?" with **New decision** · **Update it in place** · **Supersede it**. Recommend Update when the decision stands and details change, Supersede when the decision itself is overturned, New when it is only adjacent. Its status is `Assumed` → no panel, this is a ratify.
 
-**Community skills** come from the project's `AGENTS.md`, never a hardcoded name table (names and stacks change). Project wide skills/conventions live in root `AGENTS.md`, area specific ones in the nested `<area>/AGENTS.md` (maintained by `/audit` and `/sync`):
+**Evidence about the system**, cheapest first, stopping once the topic's decisions are covered:
+1. Root `AGENTS.md` and the nested one for each area or workspace this topic touches. Open them yourself: agents differ in what they load on their own. No `AGENTS.md` → a `CLAUDE.md` with its own content is the context; an `@path` line in it means read that file too.
+2. Manifests, entry points and contracts of those workspaces only. JavaScript: `package.json`, workspace and framework config. .NET: `*.sln`/`*.slnx`, `*.csproj`/`*.fsproj` (SDK, `OutputType`, `TargetFramework(s)`, `ProjectReference`, `PackageReference`), `Directory.Build.*`, `Directory.Packages.props`, `Program.cs`/`Startup.cs` (registration, endpoints, hosted services); `global.json` picks the SDK that builds, `TargetFramework` what the app runs on. Others: their equivalents. Also OpenAPI, GraphQL, proto or event schemas, migrations, CI (`.github/workflows/`, `azure-pipelines.yml`), Docker and compose.
+3. The few source files the decision depends on, through a `scout` when that is a lot of reading.
 
-1. Read root `AGENTS.md` and the nested `AGENTS.md` for this feature's area; their `## Agent skills` section lists each installed skill as a bullet with its location and a one line note on what it governs, so you can pick out the relevant ones and their paths directly.
-2. Identify only the skills relevant to *this* feature. Take each relevant skill's path and note from that `## Agent skills` bullet, and open it on demand while writing, only if it materially shapes the decision (see *Write the spec*, item 12). Skip skills the feature doesn't touch.
-3. Available ≠ relevant. You may list the installed skills dirs to see what exists, but relevance comes from the feature plus `AGENTS.md`. If a clearly relevant skill is installed but not yet referenced in `AGENTS.md`, use it anyway and flag (spec Follow-up) that it belongs in the right context file: root if project wide, nested `<area>/AGENTS.md` if area specific.
-4. Whatever the context files show the project already uses (a BaaS, an ORM, a payment provider, an auth library) is what your library/provider recommendation must build on or prefer, not an unrelated external tool. If a genuinely better option isn't installed, note it as a spec Follow-up rather than silently assuming it.
+- **Missing context files do not mean an empty repo.** Look for source in any language before calling a project new.
+- **Claim only what code shows.** A package or project count is not a pattern: a mediator package is not CQRS, an ORM is not a repository layer, four projects are not Clean Architecture until the references point inward. Several manifests, solutions or services are not several products.
+- **Skip** `node_modules`, `.git`, `.next`, `dist`, `build`, `.vs`, `TestResults`, `bin`/`obj` beside a .NET project, and vendored or generated code.
+- **Secrets.** Read config (`.env*`, `appsettings*.json`, `NuGet.config`, `.npmrc`, CI and compose files) for key names only, preferring a template, and never open a private key. No value, connection string, private package name, feed URL or internal hostname goes into a query or cache, and no secret value into a spec, report or helper brief: write `ConnectionStrings:Default`.
 
-**Workflow skills** (never treat as community skills): `audit`, `architect`, `scope`, `develop`, `check`, `test`, `document`, `debug`, `sync`, plus new workflow skills as they're created.
+**Build approach for this feature.** Its row's `Approach` override, else the product header, else root `AGENTS.md`; none recorded → note the assumption and prefer end to end Tracer Bullet slices for production work. It orders the `## Build plan` for real, never as a label:
+- **Tracer Bullet**: one thin real thread through every boundary the feature crosses, proven, then thickened.
+- **Skateboard**: the thinnest usable whole first, then grown.
+- **Facade**: UI and mock contracts first (stubs labelled as stubs), persistence and live integration deferred to later tasks.
+- **Journey**: one user or business path finished, every state included, before the next.
+- A project specific variant: reason from its stated principle.
+
+**Community skills** come from the `## Agent skills` section of root and nested `AGENTS.md`, never a hardcoded name table. Pick only those relevant to this feature and open one on demand while writing, only if it shapes the decision. Installed and relevant but not listed there → use it and flag it in `## Follow-up`. Workflow skills (`audit`, `architect`, `scope`, `develop`, `check`, `test`, `document`, `debug`, `sync`) are never community skills.
 
 ---
 
 ### Scope validation, framing, and staged design conversation
 
-For create or supersede operations, this is a hard gate: **read `internal/design-conversation.md` in full before you ask the engineer a single design question, and follow it.** It holds Scope validation (including the already built documentation path), Framing, and the staged design conversation. *Asks vs acts* above is only the intent, not the protocol; do not open the interview, generate questions, or write the spec until you have read that file. (Skip only for in place spec updates.)
+For create, supersede and ratify this is a hard gate: **read `internal/design-conversation.md` in full before you ask the engineer a single design question, and follow it.** *Asks vs acts* is the sorting rule, not the protocol.
+
+For an update, read it only when the change touches a material point (a requirement, contract, data, security or architecture consequence), and run just the stages that point belongs to. Everything else in the spec stays confirmed.
 
 ### Write the spec (main thread)
 
-After the staged conversation, you write the spec yourself. Do not spawn anyone to draft, research, or critique it. Resolve this skill's folder to an absolute path (you already resolve these relative paths, so you know the folder) and Read three files now (only now, so they don't sit in context through the interview): `agent-prompt.md`, `spec-template.md`, and the one mode file matching the inferred MODE:
-- `FEATURE` → `agent-modes/feature.md`
-- `ARCHITECTURE` → `agent-modes/architecture.md`
-- `ENHANCEMENT` → `agent-modes/enhancement.md`
-- `CROSS-CUTTING` → `agent-modes/cross-cutting.md`
-
-Then write the spec, applying:
-- **From `agent-prompt.md`**: adopt the persona ("Who you are / How you think / What you do NOT do") and follow the common instructions, Step 0, Step 0b, `## Expert rules that apply to all modes`, and `## Report format`. At `## Instructions by mode`, follow the one mode file above as the only mode specific block; ignore the other mode files. `agent-prompt.md` is written as a subagent brief with ALL_CAPS placeholders; read those placeholders as the inputs you already gathered in the conversation (listed below), and apply the rules to yourself.
-- **From `spec-template.md`**: use only the part between `=== SPEC TEMPLATE START ===` and `=== SPEC TEMPLATE END ===` (the spec section structure and field guidance). The trailing reference/meta sections (`## Filename conventions`, the `## Status values` table, the umbrella structure / child status notes, `## Writing rules`) are your own guidance: you resolved the filename, shape, and initial `**Status**:` in pre-flight; write the `**Status**:` line per the "On the initial `**Status**:` line" rule in `## Expert rules that apply to all modes`. Do not edit `spec-template.md`.
-
-**References and links: reuse the Stage (c) `REFERENCES_LEVEL`; do not fetch now.** Write the `## References` section and `(basis: ...)` citations at that level, per *On sourcing & citations* in `agent-prompt.md`. The Stage (c) checks ran once; reuse only the links they confirmed, and cite any unverified source by name with no URL. Only if Stage (c) never ran (e.g. the documentation path), present the References consent panel now (recommended pick `No references, keep it clean`) and set `REFERENCES_LEVEL` to `none` or `sources` (`sources+links` is not offered, no fetch is available at write time).
-
-The inferred MODE (from Framing) is already one of `FEATURE` / `ARCHITECTURE` / `ENHANCEMENT` / `CROSS-CUTTING`.
-
-The inputs to apply (you already have them from the design conversation and pre-flight):
-1. Design topic (from the user's original message)
-2. The inferred framing: MODE, platform (web/mobile/API), stack & conventions (from `AGENTS.md`), and any constraints/compliance inferred or confirmed
-2a. The feature's build approach (pre-flight precedence: scope row `Approach` override, else the project default from `AGENTS.md`/scope header, else the noted default) → `BUILD_APPROACH`; order and slice `## Build plan` by what the approach implies for this feature
-3. All staged conversation answers, stage by stage: the confirmed acceptance criteria (already IDed AC-1…, to seed `## Requirements`), the confirmed data model (entities/fields/relationships, the target that seeds the `## Build plan` migration, sized to the feature), the confirmed stack/tool picks, API surface, authz model, and edge cases. On the documentation path (staged conversation skipped) treat it as `"Staged design skipped, documenting an already-made decision"`, not an error
-3a. The RECOMMEND items → `RECOMMEND_ITEMS_OR_NONE`: the specific decisions you must make and justify (tool/provider aligned to the stack, session model, etc.); make each call, don't echo it back as an open question. If none, treat as `"none"`
-3b. The References level → `REFERENCES_LEVEL` (`none` | `sources` | `sources+links`, per the rule above). If Stage (c) never ran and you have not asked, default to `none`
-4. Context file contents: `AGENTS.md` (root + the feature area's nested), or `CLAUDE.md` as fallback, or "MISSING"
-5. Existing spec list (filenames + first line of each)
-6. Related spec paths (flagged in pre-flight)
-7. The resolved spec location (`$SPEC_DIR`), next number, and shape: a single file `$SPEC_DIR/NNNN-title.md`, or a directory `$SPEC_DIR/NNNN-title/` (`index.md` + `rationale.md`, plus child specs for an umbrella). Umbrella: write the named child decisions; any inventory/audit goes in `rationale.md`, never in `docs/scope/`, never loose in the code tree. Only the `index.md` carries a `**Status**:` line (it mirrors the feature); child specs omit the lifecycle Status (spec content governed by the umbrella)
-8. Source file count (whether there's code to read; for a large ENHANCEMENT/CROSS-CUTTING codebase, offload the reading to a `scout` subagent per *Subagents* and write from its map)
-9. Operation: `create` | `update` | `supersede`
-10. Today's date (from pre-flight)
-11. Documentation context (if the "already built" path ran: the engineer's free text answers about why this was chosen, alternatives, and tradeoffs)
-12. Community skills relevant to this feature (identified from `AGENTS.md`, per pre-flight): open a skill file on demand, only if it materially shapes this decision; its conventions are authoritative when consulted. Name each in the `## Decision` **Implementation skills** field.
-
----
+After the conversation, read three files now, not earlier: `agent-prompt.md` (persona, rules, report format), `spec-template.md` (sections), and the one mode file: `agent-modes/feature.md`, `agent-modes/architecture.md`, `agent-modes/enhancement.md` or `agent-modes/cross-cutting.md`. Follow all three and write the file yourself.
 
 ### After the spec is written
 
-Once the spec file exists, read `internal/after-subagent.md` and follow it for checking the spec yourself, reviewing it yourself, confirmation, status ratification, scope linking, and the final spoken summary. Do not read it before you write the spec.
+Read `internal/after-subagent.md` and follow it for the self check, the optional cross check, confirmation, scope linking, status and the closing summary. Do not read it before you write the spec.
 
-### Update / Supersede path
+### Update, supersede, ratify
 
-If the task is to update or supersede an existing spec:
-- Pre-flight: read the existing spec in full
-- Skip the staged conversation if operation is in place update
-- Set the operation: `update` or `supersede`
-- If supersede: write the new spec AND update the old spec's status to `Superseded by [NNNN](NNNN-title.md)`
+- **Update.** Read the spec in full. Work out the exact changes and hold them: the file is edited only on Accept. Keep every unchanged decision, `AC-N` number, ticked task and evidence note. A new criterion takes the next free number; a dropped one stays as `AC-N (withdrawn): why`. Work the change adds is a new unticked task, never an edit to a ticked one. Running the same update again changes nothing.
+- **Supersede.** Read the old spec in full and write the replacement as a new `Proposed` file. The old spec, its status, its `verify.md` and every link to it stay untouched and governing until Accept. In `## Context`, say what it replaces with a link, which decisions carry over, and which recorded evidence no longer applies.
+- **Ratify.** The stub's `## Owed decision`, `## Assumption built on` and `## Code area` say what was decided provisionally and where. Read that code, run the conversation anchored to what was built, then:
+  - *The assumption holds* → on Accept, fill in the real sections in the same file, keep the assumption as one line of history in `## Context`, remove the stub's `## Ratify` section and set the status per the table above. A task the code already covers says so (`already in <path>`): ticked when the row is `done`, because the engineer accepted that work, otherwise left for `/develop` to confirm.
+  - *The assumption was wrong* → supersede it. The new `## Build plan` holds the corrective work, starting from the code that exists. Say plainly that the current build rests on a wrong assumption.
 
-### Ratify an assumed decision
-
-When the topic resolves to an existing `Assumed` spec (the engineer built first via `/develop`'s escape hatch and is now ratifying, often phrased `/architect <feature>: ratify …`), pre-flight will find that spec. Read it in full: its `## Owed decision`, `## Assumption built on`, and `## Code area` tell you what was decided provisionally and where the code lives. Then run the normal design conversation, anchored to what was actually built, and deliberate the decision properly. Two outcomes:
-
-- **The assumption holds.** Fill in the real decision content (Context, Options considered, Decision, Rationale, the design section, Consequences) so the spec becomes a genuine deliberated record, and clear `Assumed`: set the `**Status**:` line to the feature's lifecycle state (`In Progress` if the feature is built but not yet `done`, `Accepted` if it is already verified and tested). `/develop` then closes it to `Accepted` at `done` as usual. The decision is no longer ephemeral.
-- **The assumption was wrong.** Write a corrected spec (`create` or `supersede`) with the real decision, mark the assumed spec `Superseded by [NNNN](…)`, and tell the engineer the build rests on a wrong assumption and should be redone against the corrected spec.
-
-Either way, ratification is why an `Assumed` spec can leave that state: `/develop` records the assumption, `/architect` confirms or corrects it and supplies the reasoning. Do not leave a spec `Assumed` after a ratify run.
+  Not accepted → the stub stays exactly as it was, still `Assumed`.
 
 ---
 
 ## Reference files
 
-- Spec template: `spec-template.md` (the main thread reads it at write time)
-- Spec writing rules & persona: `agent-prompt.md` (the main thread reads it at write time)
-- Mode specific writing instructions: `agent-modes/*.md` (read only the matching mode file, at write time)
-- Main thread design conversation: `internal/design-conversation.md` (read only for create/supersede)
-- Agent Skill & MCP offer: `internal/tool-discovery.md` (read only when the stack walk settles a new tool; it asks before it searches, and the registry fetch then runs in a `researcher` subagent)
-- Main thread completion flow: `internal/after-subagent.md` (read only after the spec is written)
-- The staged design conversation is generated per feature (see *Staged design conversation*, stages a to f), not stored; there are no canned question lists. If a topic is too vague to generate from, narrow it first (scope validation, or one clarifying question), never fall back to generic MCQs
+- Design conversation: `internal/design-conversation.md` (create, supersede, ratify; the relevant stages for a material update)
+- Agent Skill & MCP offer: `internal/tool-discovery.md` (only when the conversation settles a new tool)
+- Spec writing rules, sections, mode: `agent-prompt.md`, `spec-template.md`, one of `agent-modes/*.md` (at write time)
+- Completion flow: `internal/after-subagent.md` (after the spec is written)
