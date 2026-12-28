@@ -1,10 +1,12 @@
 # Audit Mode: gap-fill (Phase 4: root AGENTS.md already exists)
 
-Trigger: no area argument and root `AGENTS.md` exists (including right after a legacy migration). Compare the docs with the codebase and propose what is missing, conservatively.
+Trigger: no area argument, codebase exists, AND root AGENTS.md already exists (including right after a legacy `CLAUDE.md` migration). Audit the whole codebase against what's written and fill the holes, conservatively.
 
-1. List every nested `AGENTS.md`, skipping generated output. Scan directly, or through a `scout` for a large repo.
-2. A `new` workspace whose standards are not recorded (a framework generated `AGENTS.md` that holds only its own notes does not count as recorded) → ask its questions per `modes/greenfield.md`.
-3. Follow the GAP-FILL section in `agent-prompt.md`. Everything found goes into the one proposal (`Who approves a write` in `SKILL.md`): new nested docs, their root pointers, root gaps, additions to nested docs. Write nothing before the answer.
-4. Contradictions stay out of the proposal. Relay each as "`<doc>` says *X*, but `<file>` shows *Y*" and let the engineer decide.
+Pre-flight additionally: note root `AGENTS.md`'s path, and list all nested `AGENTS.md` paths (excluding `node_modules` and `.git`) to pass inline.
 
-Do not offer the Tool skills sweep again on established workspaces.
+The main thread does the gap-fill itself, following the GAP-FILL phase in `agent-prompt.md`. The scan reads the whole codebase against the existing docs: for a large repo, offload the reading to a read only `scout` subagent on the cheapest model (Claude Code: `haiku`, not inheriting the session model) that returns a compact map, then work from it; a small repo, read directly. Read `agent-prompt.md` at write time. The inputs to apply: `PHASE=gap-fill`, root AGENTS.md path, nested AGENTS.md paths list.
+
+After the scan, handle proposals before applying:
+- Nested docs you created for clearly undocumented areas → already written; list them in the relay.
+- `ROOT_GAPS` and `PROPOSED_ADDITIONS` to existing files → ask (`Add them now` / `Show me the diff` / `Skip for now`) exactly as in the area scan; apply with `Edit` (verbatim, no paraphrase) on `Add them now`.
+- `CONTRADICTIONS` (docs the code disproves) → surface to the engineer, do not auto fix (these touch possibly curated lines). Relay each as "`<doc>` says *X*, but the code/spec shows *Y*" and let them decide (correct it, or update the code). Never silently overwrite.

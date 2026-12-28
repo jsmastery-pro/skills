@@ -5,12 +5,12 @@
 
 ## Conventions
 
-- The ubiquitous language of the business is used in code. Class, method and variable names mirror the terms the domain expert uses.
-- Code is organized around bounded contexts. Each owns its model and does not share domain objects with others. A context is a model boundary, not automatically a separate service.
-- Aggregates are the consistency boundary where several objects must change together. Other contexts refer to an aggregate root only by ID.
-- Value objects represent concepts with no identity (e.g. `Money`, `Email`, `Address`). They are immutable and validated on construction.
-- Domain rules live in the model and domain services. Application services coordinate use cases.
-- Domain events (`OrderPlaced`: past tense, immutable) are raised only when something else in the domain must react. An integration event sent to another service is a separate, versioned contract.
-- Repositories, where used, exist per aggregate root, not per entity or table. The domain defines the interface, infrastructure implements it.
-- Anti corruption layers isolate third party and legacy systems from the model. Note how contexts relate (shared kernel, customer supplier, conformist) where it matters.
-- Match the effort to the complexity: a simple CRUD area stays simple, without aggregates or events.
+- The codebase is organized around bounded contexts. Each context owns its model and does not share domain objects with other contexts.
+- Aggregates are the consistency boundary. Only aggregate roots are referenced by ID across context lines.
+- Domain events model things that happened (`UserRegistered`, `OrderPlaced`). They are immutable facts, past tense, named after business occurrences.
+- The ubiquitous language of the business domain is used in code. Class names, method names, and variables mirror terms the domain expert uses.
+- Value objects represent domain concepts with no identity (e.g. `Money`, `Email`, `Address`). They are immutable and validated on construction.
+- Repositories abstract persistence. The domain layer defines the repository interface; infrastructure implements it.
+- Application services coordinate use cases. They do not contain domain logic. That belongs in aggregates and domain services.
+- Anti corruption layers isolate external systems (third party APIs, legacy services) from the domain model.
+- Context maps document how bounded contexts relate: shared kernel, customer supplier, conformist, anti corruption layer.

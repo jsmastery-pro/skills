@@ -1,44 +1,24 @@
-# Audit Mode: new project or new workspace (Phase 1)
+# Audit Mode: greenfield setup (Phase 1)
 
-Trigger: every workspace is `new` (a stack spec, manifest and scaffold source may exist, that is the scaffold), or one `new` workspace inside another phase. In that second case ask and write for that workspace only.
+Trigger: greenfield, including the workflow setup case (a stack spec exists but no root AGENTS.md), or Phase 0 → `New project`. A manifest and scaffold source may exist; that is the scaffold, not a existing codebase, so still ask the standards.
 
-## Step 1: Work out what is still open
+Step 1, ask coding patterns AND tooling. The main thread asks as decision panels, up to 4 per round, as many rounds as it takes. Every panel has exactly one `(recommended)` option and ends with a free text custom slot (Claude Code's picker adds "Other" automatically; in a plain text fallback add it as the last option). Be thorough: this is the one place conventions and tooling get set, so grill the engineer on every choice rather than assuming a default. First read the real scaffolded project (manifest, config, installed tools), then tailor every question: skip one the stack already settles, list an already installed tool first as recommended, phrase options for the actual language and framework. `/audit` records the choices, installs nothing; installing (packages, config, `pre-commit` hooks, CI) is the `/develop tooling` sub task that follows, but ask the tooling questions here where the choice is recorded.
 
-Read, in this order: the scaffold (manifests, config, installed tools, scripts, CI), the scope's constraints, the governing stack spec, the root and nested `AGENTS.md`. A topic any of them settles is not a question: record it. Ask every consequential choice still open, and nothing else.
+Architecture & code conventions:
+- Architecture style: present all four preset options without reading their files into context yet: Clean Architecture (`patterns/clean-architecture.md`), Functional (`patterns/functional.md`), Domain Driven Design (`patterns/domain-driven.md`), and SOLID OOP (`patterns/solid-oop.md`). At write time (Step 3) you read only the chosen preset file.
+- Type strictness (typed languages only; skip if untyped): `strict` (no `any`, exhaustive types) · `gradual` (strict for new code) · `loose`.
+- Module & folder structure: `folder-by-feature` (colocate by feature) · `by-layer` (controllers/services/repos) · match what the scaffold already set.
+- Additional code standards (multi select): documented public APIs · a consistent error handling pattern · validate env vars at startup · named exports only (no default exports) · consistent naming conventions · accessibility baseline on UI (WCAG AA) · conventional commit messages.
 
-- Ask a shared choice once for the repo, a stack specific one once per stack, naming the workspace in the question.
-- Panels of up to 4 per round, as many rounds as it takes. Each has exactly one `(recommended)` option with a one line why, options worded for the real language and framework, and a free text slot last (Claude Code's picker adds "Other"; in plain text add it yourself).
-- An installed or template provided tool is the recommended option, or not asked about at all.
-- `/audit` records the choices and installs nothing.
+Tooling (asked here, installed by `/develop tooling`):
+- Linting & formatting (adaptive): the standard linter + formatter for this stack (suggested; list an already installed one first) · a specific alternative · minimal for now.
+- Checks before commit: lint + format + typecheck on every commit (suggested) · format only · none.
+- Testing gate (captured as the convention, the runner is set up by `/test`): unit + integration with a framework (suggested) · typecheck + manual `/check verify` only · tests first (TDD).
+- Continuous integration: a basic CI check on push (lint, typecheck, test) (suggested) · not yet · already configured.
+- Git integration (recorded as the `## Git` block in AGENTS.md): let the workflow branch per feature, commit as milestones land, and drive PRs (`on`, suggested for solo/most) · manage git yourself (`off`). If `on`, also capture `branch prefix` (default `feat/`) and `commit` granularity (`per-milestone` (suggested) · `end-of-build` · `manual`). Push and PRs always confirm regardless. **On `on`, if the project is not yet a git repo (`git rev-parse` fails), run `git init` now and offer an initial commit of the scaffold and docs, so the repo exists from the moment integration is enabled.** On `off`, never init; the engineer owns git.
 
-## Step 2: Ask
+Adapt the list: drop what doesn't apply (no CI question for a throwaway prototype, no type strictness for an untyped language); add any stack specific convention worth pinning.
 
-**Architecture style** (per workspace; skip when a spec or `AGENTS.md` settles it): `Follow the current structure, no preset` · `Add preset principles`. On the second, a multi select of all four: Clean Architecture (`patterns/clean-architecture.md`), Functional (`patterns/functional.md`), Domain Driven Design (`patterns/domain-driven.md`), SOLID OOP (`patterns/solid-oop.md`). Do not read the files yet. They can be combined; where two picks conflict for this workspace (a class per behavior vs plain functions), ask which wins. A choice governs only the workspace it was asked for: a backend preset never shapes frontend components.
+Step 2, resolve SELECTED_PATTERNS: a named pattern → the absolute path of the matching `patterns/*.md` file (path only, do not inline its contents). "Other" (free text) → the engineer's exact typed text, passed inline (no file).
 
-**Any stack:**
-- Type strictness (typed languages): `strict` (no `any`, exhaustive types) · `gradual` (strict for new code) · `loose`.
-- Module and folder structure: `folder-by-feature` · `by-layer` · match what the scaffold set.
-- More standards (multi select): documented public APIs · a consistent error handling pattern · validate config and env vars at startup · consistent naming · conventional commit messages.
-
-**JavaScript, TypeScript and any UI** (Razor and Blazor included): named exports only (JavaScript and TypeScript; no default exports, except where the framework requires them) · accessibility baseline (WCAG AA) · component conventions (where components live, server vs client split, colocated styles and tests) · the styling and design system in use, when the scaffold leaves it open.
-
-**.NET:** pick only what this app's type makes real.
-- Every app: nullable reference types with warnings (`strict` = nullable on, warnings as errors · `gradual` = nullable on, warnings visible · `loose`), analyzers and `.editorconfig`, async all the way with a `CancellationToken` passed through, options classes validated at startup, how services are registered.
-- HTTP API: error shape (`ProblemDetails` or the existing contract), where validation lives, how endpoints are grouped within the style already chosen.
-- Worker or messaging: retry and idempotency rules, graceful shutdown.
-- Owns a database through a tool already chosen: who creates migrations and how they are reviewed. No database → no such question.
-
-**Other stacks:** the same topics in that language's own terms (e.g. Python type checking and formatting, Go error wrapping and package layout).
-
-**Tooling** (recorded here, installed by `/develop tooling`):
-- Linting and formatting: the standard linter + formatter for this stack (e.g. ESLint + Prettier, or `dotnet format` + the SDK analyzers) · a specific alternative · minimal for now.
-- Checks before commit: lint + format + typecheck or build on every commit (suggested) · format only · none.
-- Testing gate (the convention only, `/test` sets up the runner): unit + integration with a framework (suggested) · typecheck or build + manual `/check verify` only · tests first (TDD).
-- Continuous integration: a basic check on push (suggested) · not yet · already configured.
-- Git integration, once per repo: let the workflow branch per feature, commit as milestones land, and drive PRs (`on`, suggested for solo/most) · manage git yourself (`off`). If `on`, also capture `branch prefix` (default `feat/`) and `commit` (`per-milestone` (suggested) · `end-of-build` · `manual`). Push and PRs always confirm. **On `on`, if this is not yet a git repo (`git rev-parse` fails), run `git init` now and offer an initial commit of the scaffold and docs.** On `off`, never init.
-
-Drop what does not apply (no CI question for a throwaway prototype). Add a stack specific convention worth pinning.
-
-## Step 3: Sweep, then write
-
-Run the Tool skills sweep (`modes/tool-skills.md`). Then read `agent-prompt.md` and only the preset files picked, and follow its NEW PROJECT section. Every answer lands in a file: conventions under `## Rules` (or a workspace's `## Conventions`), tooling under `## Tooling`, git under `## Git`.
+Step 3, run the Tool skills sweep (`modes/tool-skills.md`, whose web/registry discovery runs in a `researcher` subagent), then write the files yourself. Read `agent-prompt.md` and the selected pattern preset file now, and follow the GREENFIELD phase instructions to write root `AGENTS.md` + its `CLAUDE.md` pointer. The inputs to apply: `PHASE=greenfield`; `SELECTED_PATTERNS=<pattern file path, or the Other free text>`; `ADDITIONAL_STANDARDS=<all the other Step 1 selections: code standards, type strictness, folder structure, AND the tooling choices (lint/format, pre-commit, testing gate, CI), AND the git integration choice written as a `## Git` block (`integration`, `branch prefix`, `commit`)>`; `MONOREPO_OR_NO` (`yes, apps: web, api, …` if detected); plus the sweep's `INSTALLED_SKILLS` / `DECLINED_TOOLS` for the `## Agent skills` section (one bullet per skill with its location, per `agent-prompt.md`). Capture the tooling choices clearly (a short `## Tooling` note or explicit Rules lines) so `/develop tooling` installs exactly what was chosen. Per `agent-prompt.md`, seed `## Stack` from the architecture spec (the workflow setup case always has one), seed `## Build approach` from the scope header (else `<TBD, set by /scope>`), and add per workspace nested docs if `MONOREPO=yes`.

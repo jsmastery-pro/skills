@@ -6,11 +6,11 @@
 ## Conventions
 
 - Functions are pure by default: same input always produces same output, no side effects.
-- Data is immutable, never mutated in place. JavaScript/TypeScript: `const`, `readonly`, `Object.freeze`. C#: `record` types, `init` properties, immutable collections. These are shallow: a nested object or list can still change, so make the inner types immutable too.
+- Data is immutable. Use `const`, `Object.freeze`, `readonly`, or immutable data structures. Never mutate in place.
 - Side effects (I/O, network, state changes) are pushed to the edges of the system and kept explicit.
-- Prefer function composition over inheritance. Avoid classes where a plain function works; in C#, static pure methods or small classes the framework needs are fine.
-- No shared mutable state. Module level variables and static fields are constants only.
-- Transformations use `map`, `filter`, `reduce` (LINQ in C#) over imperative loops where it improves readability.
-- Make absence explicit: `undefined` in a union type in TypeScript, nullable reference types in C#, or the `Option`/`Maybe` type the project already has.
-- Expected failures are explicit return values using the project's existing result type or a small union, not exceptions. Do not add a functional library just for this.
+- Prefer function composition over inheritance. Avoid classes where a plain function works.
+- No shared mutable state. Module level variables are constants only.
+- Transformations use `map`, `filter`, `reduce` over imperative loops where it improves readability.
+- Avoid `null`. Use `Option`/`Maybe` types or explicit `undefined` with union types.
+- Error handling uses `Result`/`Either` types or explicit error returns rather than exceptions for expected failures.
 - Tests are trivial: pure functions need no mocks, just input/output assertions.

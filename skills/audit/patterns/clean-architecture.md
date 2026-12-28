@@ -5,9 +5,11 @@
 
 ## Conventions
 
-- Four responsibilities stay separate: domain (entities, value objects), application (use cases), infrastructure (DB, APIs, frameworks), presentation (UI, controllers, endpoints). They are boundaries, not a required project count or folder naming: folders, packages or separate projects all work. Use the names this codebase already has.
-- Dependency rule: outer layers depend on inner layers, never the reverse. Where layers are separate projects or packages, their references enforce it (in .NET, `ProjectReference` points inward only).
-- The domain does not depend on frameworks, the ORM or I/O. The application layer reaches them through interfaces it or the domain defines, and infrastructure implements those. An exception the architecture spec agreed to (e.g. using the ORM's context directly in use cases) stands; record it here.
-- Use cases coordinate. Business rules live in the domain, and entities enforce their own invariants.
-- Data crossing the presentation boundary uses DTOs or plain objects, so domain entities do not leak into responses.
-- Tests: unit test domain and application logic without real infrastructure. Integration test infrastructure against the real kind of system it talks to.
+- Code is organized in four layers: `domain` (entities, value objects), `application` (use cases), `infrastructure` (DB, APIs, frameworks), `presentation` (UI, controllers).
+- Dependency rule: outer layers depend on inner layers, never the reverse. Domain has zero external imports.
+- Use cases are thin orchestrators. They call domain logic and infrastructure interfaces, never implement business rules themselves.
+- Infrastructure implements interfaces defined in the domain or application layer (dependency inversion).
+- No framework or ORM code (web framework, ORM, HTTP client, etc.) appears inside `domain/` or `application/`.
+- Entities contain business rules and enforce their own invariants. They are plain objects with no ORM decorators.
+- All cross boundary communication uses DTOs or plain objects. No domain entities leak into the presentation layer.
+- Tests: domain and application layers are unit tested with no mocks of infrastructure. Infrastructure is integration tested against real systems.
