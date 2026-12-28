@@ -1,6 +1,6 @@
 # Tool skills & MCP sweep (offer matching Agent Skills and MCP servers)
 
-Read this for a new project or workspace and for a whole-repo scan, once the real stack is known from the manifests. `/architect` offers when a tool is chosen; this covers whatever is already installed. Agent extensions the engineer picks here are the one thing `/audit` may install; project packages and tooling belong to `/develop tooling`.
+Read this for a new project or workspace and for a whole-repo scan, once the real stack is known from the manifests. `/architect` offers when a tool is chosen; this covers whatever is already installed. Agent extensions the engineer picks here are the one thing `/audit` may install, never project packages, tooling or a test runner.
 
 ## Step 1: Ask first (the consent gate)
 
@@ -36,4 +36,4 @@ The registry CLI needs Node.js. Without `npx`, or offline, use web search if you
 
 ## Step 4: Record
 
-Carry `INSTALLED_SKILLS` / `MCP_SERVERS` / `DECLINED_TOOLS` into the `## Agent skills` section of the `AGENTS.md` you write, in the exact format `agent-prompt.md` gives: one bullet per installed skill, plus compact `Declined:` and `MCP servers:` lines. Use the project's real skills dir, never a hardcoded Claude only path. Declines stop a later run offering again them. Project wide tech at root; area specific in the nested area doc.
+Carry `INSTALLED_SKILLS` / `MCP_SERVERS` / `DECLINED_TOOLS` into the `## Agent skills` section of the `AGENTS.md` you write, in the exact format `agent-prompt.md` gives: one bullet per installed skill, plus compact `Declined:` and `MCP servers:` lines. Use the project's real skills dir, never a hardcoded Claude only path. Declines stop a later run offering them again. Project wide tech at root; area specific in the nested area doc.

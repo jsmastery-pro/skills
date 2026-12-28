@@ -4,7 +4,7 @@ You, the main thread, follow this at write time. Pre-flight already settled the 
 
 ## The CLAUDE.md pointer
 
-Each `AGENTS.md` you create gets a sibling `CLAUDE.md` with only this (the import resolves to the sibling file, so nested ones work the same way):
+Each `AGENTS.md` you create or propose gets a sibling `CLAUDE.md` with only this, unless one is already there (then `Legacy CLAUDE.md` in `SKILL.md` decides). The import resolves to the sibling file, so nested ones work the same way:
 
 ```markdown
 # CLAUDE.md
@@ -52,7 +52,7 @@ Applying it (`docs/specs/` means the resolved specs folder):
 
 Create root with the template: the answers, `## Stack` and `## Build approach` as above. `## Rules` comes from the picked presets, trimmed to what this project can use, plus the chosen standards; free text the engineer typed goes in verbatim. Then one nested file per workspace: its stack, commands, and the answers given for it. Rules go at the level they govern: shared by every workspace → root, otherwise the workspace file.
 
-A new workspace in a documented repo: create its nested file, and propose the root pointer and any root change.
+A new workspace in a documented repo: same content, but `Who approves a write` in `SKILL.md` decides whether its file is created or proposed. Its root pointer is always proposed.
 
 ### WHOLE-REPO
 
@@ -98,11 +98,20 @@ Apply exactly that text on `Add them now`. Additions only, no rewrites. A pointe
 - Prettier: install, default rules, format on commit
 - Commit checks: install, lint + format + typecheck through Husky and lint-staged
 - CI: deferred
+- Testing: unit + integration, Vitest + React Testing Library chosen, not set up yet (`/test`)
 - Storybook: declined
 - web: see [web/AGENTS.md](web/AGENTS.md) · api: see [api/AGENTS.md](api/AGENTS.md)
 ```
 
 States: `configured`, `install`, `deferred`, `declined`, `undecided` (relevant but unanswered; also goes in the report). Shared choices live at root, workspace choices in the workspace file, and root always points to each workspace file that has some. In an established project list only what is configured, plus anything the engineer decided.
+
+**Testing** gets its own line per workspace that differs, and is never `install`, because `/test` owns the runner and its libraries. Write the strategy, then:
+- Runner found in the manifests or config → `configured`, with its command.
+- Chosen but absent → `<runner> chosen, not set up yet (/test)`. The report lists it as pending and leaves it to `/test` to confirm it supports that stack.
+- No runner wanted → `no test runner, <typecheck or build> + /check verify is the gate`.
+- Still open → `undecided`.
+
+A commit check or CI line lists only commands that exist or that `install` lines bring. Tests join once the runner is set up, so say that on the line when tests were asked for.
 
 ## Root AGENTS.md template
 
@@ -225,12 +234,13 @@ The contents are in the files, not the chat. Lead with what was written:
 ```
 ## /audit complete · <new project | whole-repo | area | gap-fill>
 
-**Wrote <files created or changed>, capturing <stack · conventions · tooling · git>.**   (or "nothing written, the docs are current")
+**Wrote <files created or changed>, capturing <stack · conventions · tooling · git>.**   (or "nothing written", adding "the docs are current" only when no gap, contradiction or blocked file remains)
 Next: <per `After all phases` in SKILL.md>
 Heads up (need you):
-- Declined or not applied: <one line each>
+- Declined, blocked or not applied: <file, and what is still missing, such as a root pointer>
 - Contradiction, resolve: <doc says X, `<file>` shows Y>
 - Undecided: <tooling or standards left open>
+- Test setup pending: <workspace, runner>
 - Architecture decision owed: `/architect <decision>`
 - Secret in a tracked file: <file and key name>
 ```
