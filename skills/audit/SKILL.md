@@ -12,38 +12,39 @@ Write everything this skill produces, files and messages alike, in plain simple 
 
 ## What this skill does
 
-## What this skill does
-
 The context bootstrapper: writes the `AGENTS.md` files every later skill and AI tool reads.
 
-- **New project** (nothing built, or a fresh scaffold): ask for coding standards and tooling, seed root `AGENTS.md` from the answers. Runs after the scaffold (`/scope` → `/architect` decides the stack → scaffold → `/audit`); earlier is premature.
-- **Established, undocumented**: scan the project, write root `AGENTS.md` and the nested `<area>/AGENTS.md` files that are warranted.
-- **Partially documented**: check the docs against the codebase and propose only what is missing.
+- **New project** (nothing built, or a fresh scaffold): ask for standards and tooling, seed the files from the answers. Runs after the scaffold (`/scope` → `/architect` decides the stack → scaffold → `/audit`); earlier is premature.
+- **Established, undocumented**: scan it, write root and the nested files that are warranted.
+- **Partially documented**: propose only what is missing.
 - **Mixed** (an established app beside a new one): each workspace gets the treatment its own state calls for.
 
-Never creates specs or makes an architecture decision (/architect), installs or configures project tooling (/develop tooling), maintains files after changes (/sync), or edits scope or spec files (/scope, /architect). An open question that is really architecture (an ORM, a message broker, controllers vs minimal APIs, a hosting provider) goes in the report as `/architect <decision>`, never settled here.
+Never creates specs or makes an architecture decision (/architect), installs or configures project tooling (/develop tooling) or a test runner (/test), maintains files after changes (/sync), or edits scope or spec files (/scope, /architect). An open question that is really architecture (an ORM, a message broker, controllers vs minimal APIs, a hosting provider) goes in the report as `/architect <decision>`, never settled here.
 
 ## Context file convention (AGENTS.md is canonical)
 
-Durable context lives in `AGENTS.md` (root and nested), read by every agent. `CLAUDE.md` is only a pointer that imports its sibling `AGENTS.md` (exact body in `agent-prompt.md`); never put content in both. Root stays short and global; nested files only per `Workspaces and areas` below.
+Durable context lives in `AGENTS.md` (root and nested), read by every agent. `CLAUDE.md` only imports its sibling (exact body in `agent-prompt.md`); never put content in both. Root stays short and global.
 
 ## Who approves a write (every phase)
 
 | Write | Rule |
 |---|---|
 | Root `AGENTS.md` missing | Phase 1: create once the standards are answered. Phase 2: create, no questions. |
-| Nested `AGENTS.md` missing | Root created in this run, or the engineer named this area: create. Otherwise (Phase 4): propose first. |
+| Nested `AGENTS.md` missing | Phase 1 or 2, or the area the engineer named: create. Phase 4, also right after a migration: propose first. |
+| `CLAUDE.md` pointer missing | Goes with its `AGENTS.md`: created beside a new one, proposed beside one that existed. |
 | Any line in a context file that existed before this run, root pointers included | Propose, write only on `Add them now`. |
-| A `CLAUDE.md` with its own content | Ask, per `Legacy CLAUDE.md`. |
+| A `CLAUDE.md` that already exists | Per `Legacy CLAUDE.md`, which wins over the rows above. |
 | A line the code, spec or scope contradicts | Report it, never edit it. |
 
-Group everything needing approval into one proposal, one panel, asked before any of it is written: "I found things missing from your context files. What should I do?" 1. `Add them now` (recommended): apply exactly the listed additions. 2. `Show me the diff`: print each file and exact text, write nothing, then ask again with `Add them now` / `Skip`. 3. `Skip for now`: write none of it. Text the engineer declined goes nowhere else.
+The phase decides, never maturity: a `new` workspace adds questions, not permission to write.
 
-The "Drafted by /audit" stamp shows who wrote a file, it never permits overwriting it. Before adding any line, pointer or section, check it is not already there in other words. Nothing missing → write nothing and say the docs are current.
+Group everything needing approval into one proposal, one panel, asked before any of it is written: "I found things missing from your context files. What should I do?" 1. `Add them now` (recommended): apply exactly the listed additions. 2. `Show me the diff`: print each file and exact text, write nothing, then ask again with `Add them now` / `Skip`. 3. `Skip for now`: write none of it. Declined text goes nowhere else, and no answer is not approval. In Phase 3, if the named area's new files are already written, say so and that `Skip` only leaves out the listed changes.
+
+The "Drafted by /audit" stamp shows who wrote a file, it never permits overwriting it. Before adding any line, pointer or section, check it is not already there in other words. Nothing missing or contradicted → write nothing and say the docs are current.
 
 ## Portability (any OS, any agent)
 
-- `git` is the only required CLI. Everything else (`node`, `npx`, an SDK, subagents, a picker) is optional: missing → use the fallback, never ask the engineer to install it for `/audit`. Use your agent's own file tools to list, search and check files.
+- `git` is the only required CLI. Everything else (`node`, `npx`, an SDK, subagents, a picker) is optional: missing → use the fallback, never ask the engineer to install it for `/audit`. List, search and check files with your agent's own file tools.
 - Bundled files live in this skill's folder: `agent-prompt.md`, `modes/*.md`, `patterns/*.md`. Resolve the folder to an absolute path. Read the mode file when routing, `agent-prompt.md` and any SELECTED preset only at write time.
 - No question picker? Ask the same options as plain text and wait for the answer.
 
@@ -53,13 +54,17 @@ The main thread asks every question and writes every file. For a large scan only
 
 ### `Pre-flight` (main thread does this before anything else)
 
+**Area argument.** Check the path first. Not there → say "Path `<area>` not found. Check the path and try again." and stop: no scan, no questions, no writes.
+
 **What to skip.** Vendored and generated output never counts as code, evidence or an area: `node_modules`, `.git`, `.next`, `dist`, `build`, `.vs`, `TestResults`, and `bin` / `obj` beside a .NET project. In a git repo, `git ls-files --cached --others --exclude-standard` gives the real files. A folder with one of those names holding tracked, hand written source is source, so keep it.
 
-**Secrets.** Config is read for its shape, never its values. For `.env*`, `appsettings*.json`, `NuGet.config`, `.npmrc`, local settings, CI and compose files: prefer a template (`.env.example`) or search for key names only. Leave these files out of any bulk read, and mask values when you must read one (CI steps, say). Never open a private key or certificate. Write key names (`ConnectionStrings:Default`), never a value, not even a shortened one, into a file, the report, a subagent brief or a search query. A real looking secret in a tracked file → name the file and key in the report.
+**Secrets.** Config is read for its shape, never its values. For `.env*`, `appsettings*.json`, `NuGet.config`, `.npmrc`, local settings, CI and compose files: prefer a template (`.env.example`) or search for key names only. Leave these files out of any bulk read, and mask values when you must read one (CI steps, say). Never open a private key or certificate. Write key names (`ConnectionStrings:Default`), never a value, not even a shortened one, into a file, proposal, diff, report, subagent brief or search query. A real looking secret in a tracked file → name the file and key in the report.
+
+Context files can hold secrets too. Before opening or handing over an existing `CLAUDE.md` or `AGENTS.md`, search it for credential assignments, token prefixes, URLs with a password and private key headers, printing only line numbers and key names (match up to the `=` or `:`, never the value), then read around the hits. A bare name or obvious placeholder is not a secret; cannot tell without printing it → treat it as one.
 
 **Signals.** Gather:
 
-1. Context files: root `AGENTS.md` present → `ROOT_EXISTS`; only a `CLAUDE.md` with its own content → `ROOT_LEGACY`; neither → `ROOT_MISSING`. List nested ones too.
+1. Context files: root `AGENTS.md` present → `ROOT_EXISTS`; only a `CLAUDE.md` with its own content and no import → `ROOT_LEGACY`; anything else → `ROOT_MISSING`. List nested ones too.
 2. Workspaces and areas (below), from manifests and entry points: `package.json`, `*.sln` / `*.slnx` / `*.csproj` / `*.fsproj`, `pyproject.toml`, `go.mod`, `Cargo.toml`, `composer.json`, `pubspec.yaml`, `mix.exs`, `Gemfile`, `pom.xml` / `build.gradle*`, and others you recognise. No manifest → source files in any language.
 3. Governing records (below).
 4. Maturity of each workspace (below).
@@ -92,7 +97,7 @@ A manifest, spec, scope row, file count or commit count alone decides nothing: a
 | At least one workspace `established` | Phase 2 → `modes/whole-repo.md` |
 | Everything `new` | Phase 1 → `modes/greenfield.md` |
 
-**New workspace beside established ones.** In Phase 2, 3 or 4, when a workspace in play is `new` and its standards are not recorded, also read `modes/greenfield.md` and ask its questions for that workspace only. Repo wide choices already settled (git, commits, CI) are not asked again, and another workspace's rules are never copied in as its defaults. Everything else stays with the phase you are in.
+**New workspace beside established ones.** In Phase 2, 3 or 4, when a workspace in play is `new` and its standards are not recorded, also read `modes/greenfield.md` and ask its questions for that workspace only. Another workspace's rules are never copied in as its defaults.
 
 Read only the mode files that apply. `modes/tool-skills.md` is read for new workspaces and Phase 2.
 
@@ -105,10 +110,25 @@ Ask once, marking `(recommended)` by the stronger signal:
 
 ### Legacy CLAUDE.md (any phase, root or nested)
 
-- Imports or links `AGENTS.md` → a valid pointer, leave it alone, even if worded differently.
-- Content but no `AGENTS.md` → ask: "I found a `CLAUDE.md` with project context but no `AGENTS.md`. I'll move its content into a new `AGENTS.md` (so all tools read it) and replace `CLAUDE.md` with a pointer. Proceed?" Yes → copy it verbatim, write the pointer, continue as Phase 4. No → leave it as it is, treat it as the root doc for reading, create no root `AGENTS.md` beside it, and put what you would have added in the report.
-- Both hold real content → change neither. Ask: `Add the import, keep everything` (recommended: put `@AGENTS.md` at the top of `CLAUDE.md`) · `Leave both`. Lines that disagree go under contradictions.
+A pointer is a real import, `@AGENTS.md` or `@./AGENTS.md` in the text (or a symlink to `AGENTS.md`). A Markdown link, a mention or a code example is not one. First match wins:
+
+- Has the import → leave the file alone, its own lines included. Target missing → a broken pointer: create or propose that `AGENTS.md` per the table.
+- `AGENTS.md` exists, no import → change neither. Ask: `Add the import, keep everything` (recommended: put `@AGENTS.md` at the top of `CLAUDE.md`) · `Leave both`.
+- No `AGENTS.md`, and only a link or mention here → create or propose `AGENTS.md` per the table, and propose the import.
+- No `AGENTS.md`, content with a suspected secret → do not migrate. Name the file and key, say a move would copy the secret, and ask: `Leave it as it is` (recommended: move the secret out, then run `/audit` again) · `Move everything except <key names>` (those values are dropped, so save them first). A yes to an ordinary migration never covers this.
+- No `AGENTS.md`, other content → ask: "I found a `CLAUDE.md` with project context but no `AGENTS.md`. I'll move its content there, so all tools read it, and replace `CLAUDE.md` with a pointer. Proceed?" Yes → copy it verbatim and write the pointer. After a root migration continue as Phase 4, or Phase 3 when an area was named.
+
+Left as it is, or no answer → keep it unchanged, read it as that folder's doc, create no `AGENTS.md` beside it, and put what you would have added in the report. The rest of the audit goes on.
 
 ### After all phases
 
-If an `AGENTS.md` that should exist is missing or empty, say so and write it again. Otherwise relay the report from `agent-prompt.md`. Next step: the first unticked box of the tooling feature, usually `/develop tooling`, when any tooling is marked `install`; nothing marked `install` → say there is nothing to install and name the next scope step. Recording a choice is not installing it.
+If a file you were cleared to write is missing or empty, say so and write it again. One that was skipped, declined or blocked stays that way. Then relay the report from `agent-prompt.md`.
+
+**Next step** (a suggestion, never a gate). Read the product's scope and `## Tooling` as now written, at root and in every workspace. First match wins:
+
+1. Project tooling marked `install` → `/develop tooling`, naming the workspaces. No scaffold yet → that first. A test runner never counts.
+2. Tooling still open (`undecided`, expected by the scope but never decided, or decided but not written because it was declined or blocked) → name it, then the first scope step that does not depend on it.
+3. Nothing to install, but the scope's audit or tooling box is still open → `/scope` to reconcile it. Say what is configured, deferred or declined.
+4. Otherwise → the scope's next unticked box. No scope → `/scope` to plan, or `/develop <change>` for a single change.
+
+`configured` means found in the repo, not run or verified.
